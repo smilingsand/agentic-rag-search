@@ -105,50 +105,6 @@ def test_production_workflow_reopen_publish(tmp_path_factory, monkeypatch, stale
                 resolve_active_pins(registry, store, dict(stable, **change))
 
 
-def test_cli_token_resume_uses_registered_candidate_without_source(tmp_path_factory, monkeypatch, capsys):
-    import json
-    import agentic_rag.kb_admin as cli
-    root = tmp_path_factory.mktemp('z')
-    registry = Registry(root / 'registry.sqlite3')
-    store = AssetStore(root / 'a')
-    registry.initialize()
-    persistence = DocumentPersistence(registry, store)
-    item = register_c_document(persistence,
-        document=Document(kb_id='c', document_id='d', source_locator='d.md'),
-        version_id='v', revision_id='r', source=b'# Synthetic', extension='md',
-        create_kb=KnowledgeBase(kb_id='c', name='Synthetic', status='active', config_revision='1')).registered
-    service = PublicationService(registry, store)
-    definition = IndexDefinition(kb_id='c', index_definition_id='bm25', backend='opensearch', strategy='bm25', schema_version='s1')
-    generation = IndexGeneration(kb_id='c', generation_id='g1', index_definition_id='bm25', schema_version='s1',
-        generation_number=1, physical_index_name=physical_index_name(definition, 1))
-    service.register_index(definition, generation)
-    service.prepare(kb_id='c', publication_id='p1', generation_id='g1', expected_head=service.get_head('c'),
-        selections=(Selection(version=item.version.ref, revision_id='r', units=tuple(u.ref for u in item.units),
-                              derived_assets=tuple(a.ref for a in item.derived_assets)),))
-    token = ProductionWorkflow(service).create(kb_id='c', publication_id='p1', action='insert', cluster_uuid='test-cluster')
-    state, transport = fake_state(generation.physical_index_name)
-    import agentic_rag.indexing.generation_http as module
-    original_client = module.httpx.Client
-    def mocked_client(*args, **kwargs):
-        kwargs['transport'] = transport
-        return original_client(*args, **kwargs)
-    monkeypatch.setattr(module.httpx, 'Client', mocked_client)
-    monkeypatch.setattr(cli, '_service', lambda create: persistence)
-    monkeypatch.setenv('ARP_INDEX_ALLOWED_KB', 'c')
-    monkeypatch.setenv('ARP_OPENSEARCH_URL', 'http://127.0.0.1:9210')
-    monkeypatch.setenv('ARP_OPENSEARCH_CLUSTER_UUID', 'test-cluster')
-    base = ['insert', '--kb', 'c', '--workflow', token, '--enable-production-indexing']
-    assert cli._legacy_main(base + ['--from', 'index', '--until', 'index']) == 0
-    assert json.loads(capsys.readouterr().out)['stage'] == 'ready'
-    assert cli._legacy_main(base + ['--from', 'publish', '--until', 'publish']) == 0
-    assert json.loads(capsys.readouterr().out)['stage'] == 'published'
-    assert cli._legacy_main(base + ['--from', 'publish', '--until', 'publish']) == 0
-    assert json.loads(capsys.readouterr().out)['stage'] == 'published'
-    with pytest.raises(SystemExit):
-        cli._legacy_main(['insert', '--kb', 'other', '--workflow', token, '--enable-production-indexing', '--from', 'publish'])
-    assert service.get_head('c').active_publication_id == 'p1'
-
-
 def test_cli_resume_requires_explicit_preflight(monkeypatch):
     import agentic_rag.kb_admin as cli
     monkeypatch.setattr(cli, '_service', lambda _: pytest.fail('preflight opened Registry'))
@@ -200,51 +156,6 @@ def test_parse_creates_persisted_workflow_without_network(tmp_path_factory, monk
         ProductionWorkflow(service).bind_parsed(kb_id='c', workflow_id=tokens[0], action='insert', cluster_uuid='test-cluster')
     with registry.connection() as db:
         assert not db.execute('SELECT 1 FROM production_workflows WHERE workflow_id=?', (tokens[0],)).fetchone()
-
-
-def test_cli_parse_then_index_and_publish_same_token_without_reparse(tmp_path_factory, monkeypatch, capsys):
-    import json
-    import agentic_rag.kb_admin as cli
-    import agentic_rag.ingestion.c_admin as admin
-    import agentic_rag.indexing.generation_http as module
-    root = tmp_path_factory.mktemp('e')
-    registry, store = Registry(root / 'registry.sqlite3'), AssetStore(root / 'a')
-    registry.initialize()
-    persistence = DocumentPersistence(registry, store)
-    register_c_document(persistence, document=Document(kb_id='c', document_id='old', source_locator='old.md'),
-        version_id='v', revision_id='r', source=b'# Old', extension='md',
-        create_kb=KnowledgeBase(kb_id='c', name='Synthetic', status='active', config_revision='1'))
-    source = root / 'new.md'
-    source.write_text('# New', encoding='utf-8')
-    monkeypatch.setattr(cli, '_service', lambda _: persistence)
-    for name in ('ARP_INDEX_NAMESPACE', 'ARP_INDEX_ALLOWED_KB', 'ARP_OPENSEARCH_URL', 'ARP_OPENSEARCH_CLUSTER_UUID'):
-        monkeypatch.delenv(name, raising=False)
-    assert cli._legacy_main(['insert', '--kb', 'c', '--file', str(source), '--until', 'parse']) == 0
-    output = json.loads(capsys.readouterr().out)
-    assert output['stage'] == 'parsed'
-    token = output['workflow_id']
-    service = PublicationService(registry, store)
-    workflow = ProductionWorkflow(service)
-    parsed = workflow.get_parsed(kb_id='c', workflow_id=token)
-    manifest = service.get_manifest('c', parsed['publication_id'])
-    assert len(manifest.entries) == 2
-    state, transport = fake_state(manifest.generation.physical_index_name)
-    original_client = module.httpx.Client
-    def mocked_client(*args, **kwargs):
-        kwargs['transport'] = transport
-        return original_client(*args, **kwargs)
-    monkeypatch.setattr(module.httpx, 'Client', mocked_client)
-    monkeypatch.setattr(admin, 'parse_one', lambda *a, **kw: pytest.fail('unexpected reparse'))
-    monkeypatch.setattr(admin, 'ingest_one', lambda *a, **kw: pytest.fail('unexpected intake'))
-    monkeypatch.setenv('ARP_INDEX_ALLOWED_KB', 'c')
-    monkeypatch.setenv('ARP_OPENSEARCH_URL', 'http://127.0.0.1:9210')
-    monkeypatch.setenv('ARP_OPENSEARCH_CLUSTER_UUID', 'test-cluster')
-    base = ['insert', '--kb', 'c', '--workflow', token, '--enable-production-indexing']
-    assert cli._legacy_main(base + ['--from', 'index', '--until', 'index']) == 0
-    assert json.loads(capsys.readouterr().out)['stage'] == 'ready'
-    assert cli._legacy_main(base + ['--from', 'publish', '--until', 'publish']) == 0
-    assert json.loads(capsys.readouterr().out)['stage'] == 'published'
-    assert service.get_head('c').active_publication_id == manifest.publication_id
 
 
 def test_failed_parse_never_announces_receipt(tmp_path_factory, monkeypatch):

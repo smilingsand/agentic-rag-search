@@ -135,7 +135,7 @@ def test_preset_overlay_does_not_change_default_or_file(fields_ws):
         'title': {'weight': 9.0}, 'tags': {'selected_boost': 4.0}})
     before = (fields_ws.root / 'src/agentic_rag/_legacy_data/retrieval.yaml').read_bytes()
     original = context.config.model_dump()
-    legacy = load_context(fields_ws.settings, ROOT / 'tests/fixtures/a3_2/retrieval.yaml')
+    legacy = load_context(fields_ws.settings, ROOT / 'tests/fixtures/retrieval_legacy.yaml')
     for preset in ('B0', 'B1', 'B2', 'B3', 'B4'):
         assert build_request('mobile porting', 5, preset, context)[0] == build_request('mobile porting', 5, preset, legacy)[0]
     assert context.config.model_dump() == original

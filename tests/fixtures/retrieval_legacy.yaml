@@ -1,4 +1,4 @@
-# Fixed starting weights for A3.2; not fitted to the ten evaluation queries.
+# Legacy preset configuration for offline retrieval tests.
 version: a3.2-v1
 default_strategy: B0
 top_k: 5
@@ -46,6 +46,6 @@ tags:
       verify_identity: [verification, verify, identity check, otp]
       bundle: [bundle, bundled]
 entities:
-  generic_names: [value, speedy, mobile, nbn, tangerine, max, plan, service, data]
+  generic_names: [value, speedy, mobile, nbn, exampleco, max, plan, service, data]
   generic_weight_factor: 0.1
   max_matches: 8

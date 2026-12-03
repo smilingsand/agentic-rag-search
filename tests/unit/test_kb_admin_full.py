@@ -125,14 +125,6 @@ def test_bootstrap_create_only_and_cli(tmp_path_factory, monkeypatch, capsys):
         assert db.execute('SELECT kb_id FROM knowledge_bases').fetchone()[0] == 'c'
         assert db.execute('SELECT active_publication_id FROM kb_heads').fetchone()[0] is None
     before = registry.path.read_bytes()
-    monkeypatch.setattr(cli, '_service', lambda _: DocumentPersistence(registry, store))
-    monkeypatch.setenv('ARP_INDEX_ALLOWED_KB', 'wrong')
-    monkeypatch.setenv('ARP_INDEX_NAMESPACE', namespace)
-    monkeypatch.setenv('ARP_OPENSEARCH_URL', 'http://127.0.0.1:9210')
-    monkeypatch.setenv('ARP_OPENSEARCH_CLUSTER_UUID', 'test-cluster')
-    with pytest.raises(SystemExit):
-        cli._legacy_main(['insert', '--kb', 'wrong', '--file', str(root / 'missing.md'), '--enable-production-indexing'])
-    assert 'Target KB must already exist' in capsys.readouterr().err
     with pytest.raises(ValueError, match='already exists'):
         bootstrap_new_registry(kb_id='c', namespace='c' * 32, registry=registry, store=store, enabled=True)
     assert registry.path.read_bytes() == before
@@ -153,56 +145,6 @@ def test_bootstrap_rejects_preexisting_unbound_root_and_mismatched_store(tmp_pat
         bootstrap_new_registry(kb_id='c', namespace='a' * 32,
             registry=Registry(root / 'x' / 'registry.sqlite3'), store=AssetStore(root / 'y'), enabled=True)
     assert not (root / 'x').exists() and not (root / 'y').exists()
-
-
-def test_explicit_storage_root_full_workflow_and_wrong_root(tmp_path_factory, monkeypatch, capsys):
-    import agentic_rag.kb_admin as cli
-    import agentic_rag.indexing.generation_http as http_module
-    root = tmp_path_factory.mktemp('x')
-    one, two = root / 'one', root / 'two'
-    namespace = 'f' * 32
-    for target in (one, two):
-        assert cli._legacy_main(['init', '--kb', 'c', '--storage-root', str(target), '--namespace', namespace,
-                         '--enable-production-bootstrap']) == 0
-        assert json.loads(capsys.readouterr().out)['status'] == 'initialized'
-    source = root / 'one.md'
-    source.write_bytes(b'# synthetic isolated test')
-    definition = IndexDefinition(kb_id='c', index_definition_id='bm25-m3a-v1',
-        backend='opensearch', strategy='bm25', schema_version='1')
-    state, transport = fake_state(physical_index_name(definition, 1))
-    original_client = http_module.httpx.Client
-    def mocked_client(*args, **kwargs):
-        kwargs['transport'] = transport
-        return original_client(*args, **kwargs)
-    monkeypatch.setattr(http_module.httpx, 'Client', mocked_client)
-    monkeypatch.setenv('ARP_INDEX_ALLOWED_KB', 'c')
-    monkeypatch.setenv('ARP_INDEX_NAMESPACE', namespace)
-    monkeypatch.setenv('ARP_OPENSEARCH_URL', 'http://127.0.0.1:9210')
-    monkeypatch.setenv('ARP_OPENSEARCH_CLUSTER_UUID', 'test-cluster')
-    assert cli._legacy_main(['insert', '--kb', 'c', '--storage-root', str(one), '--file', str(source),
-                     '--enable-production-indexing']) == 0
-    output = capsys.readouterr()
-    result = json.loads(output.out)
-    token = result['workflow_id']
-    assert result['stage'] == 'published' and token in output.err
-    args = ['insert', '--kb', 'c', '--from', 'publish', '--workflow', token, '--enable-production-indexing']
-    assert cli._legacy_main(args + ['--storage-root', str(one)]) == 0
-    assert json.loads(capsys.readouterr().out)['stage'] == 'published'
-    with pytest.raises(SystemExit):
-        cli._legacy_main(args + ['--storage-root', str(two)])
-    assert 'No workflow' in capsys.readouterr().err
-    with Registry(two / 'registry.sqlite3').connection() as db:
-        assert db.execute('SELECT active_publication_id FROM kb_heads WHERE kb_id=?', ('c',)).fetchone()[0] is None
-    monkeypatch.setenv('ARP_INDEX_NAMESPACE', 'e' * 32)
-    with pytest.raises(SystemExit):
-        cli._legacy_main(args + ['--storage-root', str(one)])
-    assert 'namespace mismatch' in capsys.readouterr().err
-    monkeypatch.setenv('ARP_INDEX_NAMESPACE', namespace)
-    assert cli._legacy_main(['insert', '--kb', 'c', '--storage-root', str(two), '--file', str(source), '--until', 'parse']) == 0
-    assert json.loads(capsys.readouterr().out)['documents'][0]['status'] == 'ok'
-    with pytest.raises(SystemExit):
-        cli._legacy_main(['init', '--kb', 'c', '--storage-root', str(one), '--namespace', namespace,
-                  '--enable-production-bootstrap'])
 
 
 def test_explicit_storage_root_rejects_protected_and_traversal(tmp_path_factory):

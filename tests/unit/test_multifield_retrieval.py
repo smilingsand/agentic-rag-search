@@ -27,23 +27,26 @@ pytestmark = pytest.mark.usefixtures('offline_http')
 def retrieval_ws(automation_workspace):
     ws = automation_workspace
     path = ws.root / 'src/agentic_rag/_legacy_data/retrieval.yaml'
-    path.write_bytes((ROOT / 'tests/fixtures/a3_2/retrieval.yaml').read_bytes())
+    path.write_bytes((ROOT / 'tests/fixtures/retrieval_legacy.yaml').read_bytes())
     return ws
 
 
 @pytest.fixture
 def context(retrieval_ws):
     result = load_context(retrieval_ws.settings)
-    result.entity_names = ('Value', 'Speedy Max', 'UltraSpeedy', '30GB SIM-only plan', 'Tangerine Mobile')
+    result.entity_names = ('Value', 'Speedy Max', 'UltraSpeedy', '30GB SIM-only plan', 'Example Mobile')
     return result
 
 
 class SearchServer:
     def __init__(self, ws):
         self.ws, self.requests = ws, []
-        self.baseline = json.loads((ROOT / 'tests/fixtures/a3_2/baseline.json').read_text(encoding='utf-8-sig'))
+        document_ids = [f'doc_{number:020x}' for number in range(16)]
+        hits = [dict(document_id=doc_id, score=float(16 - number))
+                for number, doc_id in enumerate(document_ids)]
+        self.baseline = [dict(query=query, hits=hits, total=16)
+                         for query in ('synthetic cancellation', 'synthetic service')]
         self.by_query = {item['query']: item for item in self.baseline}
-        document_ids = json.loads((ROOT / 'tests/fixtures/a3_2/document_ids.json').read_text(encoding='utf-8-sig'))
         self.records = {doc_id: dict(document_id=doc_id, title=f'Synthetic {number}', source_sha256='0' * 64,
              source_type='html', source_path=f'source-web/fixture{number}.html', markdown_path=f'output/docling/fixture{number}.md',
              entities=[dict(type='plan', name='Value'), dict(type='plan', name='Speedy Max')],

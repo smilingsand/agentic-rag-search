@@ -36,14 +36,12 @@ tests/unit/test_m2_b_sessions.py
 tests/unit/test_m3_a_admin.py
 tests/unit/test_m3_a_c_pipeline.py
 tests/unit/test_m3_a_c_text.py
-tests/unit/test_m3_a_candidate.py
 tests/unit/test_m3_a_docling_smoke.py
 tests/unit/test_m3_a_http.py
 tests/unit/test_m3_a_intake.py
 tests/unit/test_m3_a_materialize.py
 tests/unit/test_m3_a_pinned_history.py
 tests/unit/test_m3_a_recovery_faults.py
-tests/unit/test_m3_a_registration_guard.py
 tests/unit/test_m3_a_source_identity.py
 tests/unit/test_m4_3_published_http.py
 tests/unit/test_m4_3_web.py

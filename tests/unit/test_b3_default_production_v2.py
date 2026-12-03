@@ -27,8 +27,8 @@ DoclingParser.parse = synthetic_pdf
     (site / 'pages').mkdir(parents=True)
     (site / 'documents').mkdir()
     page = site / 'pages' / 'Internet nbn-plans.html'
-    pdf = site / 'documents' / 'Tangerine-NBN-New-Customer-Promo-T&Cs.pdf'
-    page.write_text('<a href="../documents/Tangerine-NBN-New-Customer-Promo-T&Cs.pdf">CIS</a>', encoding='utf-8')
+    pdf = site / 'documents' / 'Synthetic-Service-Terms.pdf'
+    page.write_text('<a href="../documents/Synthetic-Service-Terms.pdf">CIS</a>', encoding='utf-8')
     pdf.write_bytes(b'old synthetic pdf')
     keep = site / 'pages' / 'untouched.html'
     keep.write_text('<p>untouched content</p>', encoding='utf-8')
@@ -39,10 +39,10 @@ DoclingParser.parse = synthetic_pdf
     first_head = pub.get_head('b')
     first = pub.get_manifest('b', first_head.active_publication_id)
     assert first.format == 'arp-publication-v2'
-    locators = ['documents/Tangerine-NBN-New-Customer-Promo-T&Cs.pdf',
+    locators = ['documents/Synthetic-Service-Terms.pdf',
                 'pages/Internet nbn-plans.html', 'pages/untouched.html']
     assert run('list-docs', '--kb', 'b') == {'kb_id': 'b', 'count': 3, 'documents': locators}
-    relation = next(r for r in first.relations if r.target_locator == 'documents/Tangerine-NBN-New-Customer-Promo-T&Cs.pdf')
+    relation = next(r for r in first.relations if r.target_locator == 'documents/Synthetic-Service-Terms.pdf')
     assert relation.status == 'resolved'
     import hashlib
     assert relation.source_sha256 == hashlib.sha256(page.read_bytes()).hexdigest()
@@ -54,12 +54,12 @@ DoclingParser.parse = synthetic_pdf
         assert db.execute("SELECT count(*) FROM b3_version_roots WHERE kb_id='b'").fetchone()[0] == 3
         assert all(lookup(db, entry.version.ref) == first.source_root_id for entry in first.entries)
     pdf.write_bytes(b'new synthetic pdf')
-    page.write_text('<a href="../documents/Tangerine-NBN-New-Customer-Promo-T&Cs.pdf">updated CIS</a>', encoding='utf-8')
+    page.write_text('<a href="../documents/Synthetic-Service-Terms.pdf">updated CIS</a>', encoding='utf-8')
     result = run('update', '--kb', 'b', '--source-root', str(site), '--file', page.relative_to(parent).as_posix(), str(pdf))
     assert result['status'] == 'activated', result
     second = pub.get_manifest('b', pub.get_head('b').active_publication_id)
     assert second.source_root_id == first.source_root_id
-    new_relation = next(r for r in second.relations if r.target_locator == 'documents/Tangerine-NBN-New-Customer-Promo-T&Cs.pdf')
+    new_relation = next(r for r in second.relations if r.target_locator == 'documents/Synthetic-Service-Terms.pdf')
     assert new_relation.status == 'resolved' and new_relation.target_version_id != old_version
     assert new_relation.target_source_sha256 == hashlib.sha256(pdf.read_bytes()).hexdigest()
     assert new_relation.source_sha256 == hashlib.sha256(page.read_bytes()).hexdigest()
@@ -69,10 +69,10 @@ DoclingParser.parse = synthetic_pdf
     keep_after = next(e for e in second.entries if e.document.source_locator == 'pages/untouched.html')
     assert keep_after.version.ref == keep_before.version.ref
     assert run('list-docs', '--kb', 'b') == {'kb_id': 'b', 'count': 3, 'documents': locators}
-    result = run('delete', '--kb', 'b', '--doc-name', 'documents/Tangerine-NBN-New-Customer-Promo-T&Cs.pdf')
+    result = run('delete', '--kb', 'b', '--doc-name', 'documents/Synthetic-Service-Terms.pdf')
     assert result['status'] == 'activated', result
     third = pub.get_manifest('b', pub.get_head('b').active_publication_id)
-    assert next(r for r in third.relations if r.target_locator == 'documents/Tangerine-NBN-New-Customer-Promo-T&Cs.pdf').status == 'missing'
+    assert next(r for r in third.relations if r.target_locator == 'documents/Synthetic-Service-Terms.pdf').status == 'missing'
     assert run('list-docs', '--kb', 'b') == {'kb_id': 'b', 'count': 2, 'documents': locators[1:]}
     cfile = parent / 'c.md'
     cfile.write_text('# independent C', encoding='utf-8')
@@ -101,7 +101,7 @@ DoclingParser.parse = synthetic_pdf
     state = json.loads(state_path.read_text(encoding='utf-8'))
     state['partial'] = True
     state_path.write_text(json.dumps(state), encoding='utf-8')
-    page.write_text('<a href="../documents/Tangerine-NBN-New-Customer-Promo-T&Cs.pdf">changed CIS</a>', encoding='utf-8')
+    page.write_text('<a href="../documents/Synthetic-Service-Terms.pdf">changed CIS</a>', encoding='utf-8')
     failed = run('update', '--kb', 'b', '--source-root', './site', '--file', str(page), expected=1)
     assert failed['status'] == 'failed' and pub.get_head('b') == before_failure
     pending = site / 'pages' / 'pending.html'
