@@ -1,7 +1,18 @@
 # Copy to llm.config.toml only if missing. This sample is never auto-loaded.
+
+# Enable LLM access for Agentic Ask (Structured and User modes).
+# Set to true to allow model calls; Basic Query works without an LLM.
 enabled = false
 
 [api]
+# Multiple LLM providers can be used through compatible Chat Completions APIs.
+# Candidates include OpenAI (GPT), Anthropic (Claude), Google (Gemini),
+# DeepSeek, and compatible gateways. Claude and Gemini require compatible endpoints.
+# Choose a compatible endpoint and model; configure one provider/model at a time.
+# Set the provider label and the documented base_url and model for the endpoint;
+# supply the corresponding API key via LLM_API_KEY.
+# DeepSeek below is an example. Compatibility and model availability may vary;
+# endpoints must meet the adapter's request and response requirements.
 provider = "deepseek"
 base_url = "https://api.deepseek.com"
 # Existing project default; server availability is not verified by local parsing.
