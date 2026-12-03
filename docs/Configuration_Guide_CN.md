@@ -270,6 +270,9 @@ Lite 是当前正式问答用于组织和校验研究结果的协议。下表区
 
 ### 默认存储和输出
 
+![本地存储与索引绑定示意](images/Storage_Index_Binding.svg)
+
+
 | 位置 | 保存什么 |
 | --- | --- |
 | `kb/registry.sqlite3`、`kb/.r2a8-isolated` | 默认登记库及核验其存储根与集群身份的绑定记录 |

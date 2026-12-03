@@ -192,6 +192,8 @@ When a question spans multiple files and conditions, the model may miss a key do
 <a id="后续方向"></a>
 ### Proposed features
 
+The current roadmap prioritizes knowledge acquisition, core retrieval, and research (Phase 1), followed by exploration of vector and cross-KB retrieval, Agent interfaces, and architecture expansion (Phase 2). Enterprise readiness and scalability (Phase 3) would develop with actual needs. These phases express priorities, not a delivery schedule or strict sequence; architecture experiments and necessary performance and safety work can start earlier. See the [product roadmap](docs/PROPOSED_FEATURES_EN.md#roadmap).
+
 #### Ingestion and content understanding
 
 - Support more document formats and richer structured extraction.

@@ -6,6 +6,10 @@
 
 [作业计划](#plan) · [新建与发布](#publish) · [更新](#update) · [删除文档](#删除某些文档) · [Compact](#compact) · [Full Drop](#drop) · [备份与恢复边界](#backup)
 
+
+![知识库生命周期示意，Compact 和 Full Drop 按需执行](images/KB_Lifecycle.svg)
+
+
 <a id="开始前"></a>
 <a id="plan"></a>
 ## 1. 开工前确认资料和目标

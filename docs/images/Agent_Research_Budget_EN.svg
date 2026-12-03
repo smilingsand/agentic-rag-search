@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="740" viewBox="0 0 1000 740" role="img">
+<rect width="100%" height="100%" fill="#fff"/>
+<g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#173550">
+<text x="50" y="57" font-size="32" font-weight="700">Agent research and budgets</text>
+<rect x="50" y="90" width="900" height="79" rx="12" fill="#edf8fc" stroke="#168ccb" stroke-width="2"/>
+<text x="78" y="123" font-size="24" font-weight="700">User question</text>
+<text x="78" y="152" font-size="19">Agentic Ask starts a bounded research run</text>
+<path d="M500 169 v18 m-6 -6 6 6 6 -6" fill="none" stroke="#8196a0" stroke-width="2"/>
+<rect x="50" y="195" width="900" height="79" rx="12" fill="#effaf3" stroke="#36a969" stroke-width="2"/>
+<text x="78" y="228" font-size="24" font-weight="700">LLM analyzes and selects the next action</text>
+<text x="78" y="257" font-size="19">The program checks scope, usage, and tool dispatch</text>
+<path d="M500 274 v18 m-6 -6 6 6 6 -6" fill="none" stroke="#8196a0" stroke-width="2"/>
+<rect x="50" y="300" width="900" height="79" rx="12" fill="#edf8fc" stroke="#168ccb" stroke-width="2"/>
+<text x="78" y="333" font-size="24" font-weight="700">Search / Find / Read</text>
+<text x="78" y="362" font-size="19">Tool results return to the model for another step</text>
+<path d="M500 379 v18 m-6 -6 6 6 6 -6" fill="none" stroke="#8196a0" stroke-width="2"/>
+<rect x="50" y="405" width="900" height="79" rx="12" fill="#effaf3" stroke="#36a969" stroke-width="2"/>
+<text x="78" y="438" font-size="24" font-weight="700">Research stopping conditions</text>
+<text x="78" y="467" font-size="19">Call budgets · research limits · reading scope · elapsed time</text>
+<path d="M500 484 v18 m-6 -6 6 6 6 -6" fill="none" stroke="#8196a0" stroke-width="2"/>
+<rect x="50" y="510" width="900" height="79" rx="12" fill="#edf8fc" stroke="#168ccb" stroke-width="2"/>
+<text x="78" y="543" font-size="24" font-weight="700">Submit and validate research results</text>
+<text x="78" y="572" font-size="19">Possible outcome: accepted, partial, insufficient evidence, or failure</text>
+<text x="50" y="708" font-size="19" fill="#536a78">Budget exhaustion or failed checks can stop the run without an answer.</text>
+<path d="M920 340 H940 V235 H920 M926 229 L920 235 L926 241" fill="none" stroke="#188f72" stroke-width="3" stroke-dasharray="7 5"/></g></svg>

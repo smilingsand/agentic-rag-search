@@ -31,37 +31,9 @@ Publication is like replacing a complete service-desk handbook. Review the draft
 <a id="layers"></a>
 ## 2. System layers and responsibilities
 
-```mermaid
-flowchart TB
-    subgraph UI["Entry points"]
-        W["Web and query CLI"]
-        M["Management CLI"]
-    end
-    subgraph APP["Application workflows"]
-        Q["Query application"]
-        A["Research and presentation"]
-        L["Ingest, index, and publish"]
-    end
-    subgraph CORE["Core platform"]
-        R["SQLite Registry and current Publication"]
-        S["Query Sessions with Publication pins"]
-        F["Local originals and derived text"]
-    end
-    O["Local OpenSearch"]
-    P["Optional model service"]
-    W --> Q
-    Q --> A
-    M --> L
-    Q --> S
-    S --> R
-    S --> F
-    S --> O
-    L --> R
-    L --> F
-    L --> O
-    A --> S
-    A <-->|"Question, tool results, and research output"| P
-```
+![System architecture: management, query, and shared infrastructure](images/System_Architecture_EN.svg)
+
+The query application uses a Publication-pinned Session to access the Registry, local assets, and OpenSearch. Research orchestration uses that Session and exchanges the question, tool results, and research output with the optional model service.
 
 | Component | Responsibility |
 | --- | --- |
@@ -241,20 +213,9 @@ Only new or changed items need capture and parsing for ordinary Insert/Update. O
 <a id="publish"></a>
 ## 6. Build and publish a candidate index
 
-```mermaid
-flowchart TB
-    P["Plan digests and register ChangeSet"] --> E["Capture and parse originals"]
-    E --> M["Prepare candidate Manifest"]
-    M --> I["Build new index"]
-    I --> V["Read back, seal, and verify"]
-    V --> X{"Does HEAD still match?"}
-    X -->|"Yes"| H["Switch current Publication in a transaction"]
-    E -->|"Capture or parse failure"| F["Candidate stays inactive"]
-    M -->|"Preparation failure"| F
-    I -->|"Index build failure"| F
-    V -->|"Verification failure"| F
-    X -->|"Concurrent change"| F
-```
+![Candidate collection from change registration to verified publication](images/Publication_Flow_EN.svg)
+
+Capture, parsing, preparation, indexing, verification, or a concurrent HEAD conflict leaves the candidate inactive. Only after verification and comparison does a transaction switch the current Publication.
 
 1. **Assemble the candidate.** Combine retained material with prepared additions and updates and exclude Delete targets. Type B pins the root scope and confirmed relationships. Save the selected versions, assets, and target Generation. Build and verification use this Manifest.
 2. **Build the full index.** Create a new physical index for the full candidate text, including unchanged documents. Default mapping is strict and indexes `text` using the standard analyzer and BM25. An update can reuse unchanged text while indexing the full collection again.
@@ -339,17 +300,9 @@ Default Query searches `text` in a published whole-document index. Search return
 
 ### From whole-document hits to a verifiable passage
 
-```mermaid
-flowchart LR
-    I["Full-text index covers the document"] --> S["Search returns candidate identities and ranks"]
-    S --> F["Find locates a literal term"]
-    S --> R["Read selects lines or a heading"]
-    F --> T["Matches and surrounding text"]
-    R --> U["Heading navigation or a page of text"]
-    T --> P["Return output within limits"]
-    U --> P
-    P --> M["Application delivers it to the model in Ask"]
-```
+![Whole-document retrieval unit and bounded reading](images/Document_Retrieval_Unit_EN.svg)
+
+Find locates literal matches and returns them with context. Read can select lines or a heading and return text or heading navigation. Outputs are bounded and supplied to the model as needed during Ask.
 
 Users can select a candidate and continue reading. CLI also accepts a reading range. During Ask, the Agent selects a starting line, range, or heading based on what it has. The program enforces line, character, and version bounds and returns continuation data when needed. Whether a passage supports a conclusion depends on the question and text. Short documents can fit a full-mode call. A single page or match context only delivers that portion to the model.
 

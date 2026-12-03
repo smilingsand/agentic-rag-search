@@ -6,6 +6,9 @@ Find the first failing step. If publication, KB selection, or source reading fai
 
 [Connection and catalog](#connection) · [Sessions and tools](#session) · [Ask](#answers) · [Diagnostic switches and files](#debug) · [Read-only metadata](#metadata) · [Authorized live tool diagnostics](#live-tool)
 
+![Troubleshooting flow](images/Troubleshooting_Flow_EN.svg)
+
+
 | Symptom | Check first |
 | --- | --- |
 | Python or a module is unavailable | Project directory, Python 3.12, and virtual environment |
@@ -132,11 +135,9 @@ The switches are independent and default to `false` when omitted. A new Ask read
 
 Either diagnostic channel can run alone or both can run together. Model enablement still depends on active TOML `enabled` and connection settings. Any model capture switch triggers environment, directory permission, and writeability checks before HTTP client creation. Failed preflight prevents requests from that client. Files can be missing or incomplete. Restore your previous settings after reproducing the issue. [Model configuration](Configuration_Guide_EN.md#model-config)
 
-![Diagnostic output directory branching into platform and model logs](images/Debug_Level.PNG)
+![Diagnostic output directory branching into platform and model logs](images/Debug_Level_EN.svg)
 
-The Chinese labels mean: **platform/** contains program execution and tool events; **llm/** contains model interactions and research diagnostics.
-
-*The original figure is in Chinese. The platform side uses `.env` and the single `DEBUG` switch for Basic Query and Agentic Ask events. The model side uses three independent capture switches in `configs/llm.config.toml`. You can run either channel or both.*
+*The platform side uses `.env` and `DEBUG`. The model side uses the three capture switches in `configs/llm.config.toml`; either channel or both can be enabled.*
 
 ### Directory layout and run correlation
 

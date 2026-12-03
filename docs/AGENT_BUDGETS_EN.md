@@ -6,6 +6,9 @@ Agentic Ask can search, read, and compare material over multiple steps. A resear
 
 ## Choose a query and presentation mode
 
+![Agent research and budget flow](images/Agent_Research_Budget_EN.svg)
+
+
 | Mode | What it is useful for | Which budgets apply |
 | --- | --- | --- |
 | Basic Query | Find candidates, open text, and check clauses yourself | Query and document-tool limits apply. There is no model research budget |

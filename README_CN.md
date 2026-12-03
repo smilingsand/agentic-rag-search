@@ -111,7 +111,7 @@ flowchart LR
 
 问答可能把提问和工具返回的资料片段发给配置的模型服务，并产生费用。先确认资料授权与模型供应方的处理规则。无模型检索适合先试用，也适合核对模型答复中写到的内容。
 
-![概念图：Basic Query 由用户操作 Search、Find、Read；Agentic Ask 由模型决定查阅步骤](docs/images/Supported_Query_Methods.PNG)
+![概念图：Basic Query 由用户操作 Search、Find、Read；Agentic Ask 由模型决定查阅步骤](docs/images/Supported_Query_Methods.svg)
 
 *两种查询方式示意图*
 
@@ -191,6 +191,8 @@ $python = '.\.venv\Scripts\python.exe'
 
 <a id="后续方向"></a>
 ### 后续发展方向
+
+产品路线当前优先完善资料获取、核心检索与研究能力（Phase 1），再探索向量与跨库检索、Agent 接口和架构扩展（Phase 2）；企业化与规模化（Phase 3）依实际需求逐步推进。阶段仅表示当前优先级，允许提前开展架构实验及必要的性能和安全工作，并非交付时间表或严格串行依赖。详见[产品发展路线](docs/PROPOSED_FEATURES_CN.md#roadmap)。
 
 #### 资料接入与内容理解
 

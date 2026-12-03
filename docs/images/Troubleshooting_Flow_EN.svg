@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="710" viewBox="0 0 1100 710" role="img">
+<rect width="100%" height="100%" fill="white"/><g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#173550">
+<text x="45" y="54" font-size="32" font-weight="700">Troubleshooting flow</text>
+<rect x="300" y="85" width="500" height="68" rx="12" fill="#edf8fc" stroke="#168ccb" stroke-width="2"/>
+<text x="550.0" y="126.0" text-anchor="middle" font-size="20">Question does not yield a correct answer</text>
+<rect x="300" y="195" width="500" height="68" rx="12" fill="#edf8fc" stroke="#168ccb" stroke-width="2"/>
+<text x="550.0" y="236.0" text-anchor="middle" font-size="20">Can the KB be queried?</text>
+<rect x="35" y="325" width="430" height="85" rx="12" fill="#effaf3" stroke="#36a969" stroke-width="2"/>
+<text x="250.0" y="360.5" text-anchor="middle" font-size="20">No: check OpenSearch,</text>
+<text x="250.0" y="388.5" text-anchor="middle" font-size="20">Registry / HEAD and Publication</text>
+<rect x="600" y="325" width="465" height="85" rx="12" fill="#edf8fc" stroke="#168ccb" stroke-width="2"/>
+<text x="832.5" y="374.5" text-anchor="middle" font-size="20">Yes: can the source be found?</text>
+<rect x="35" y="490" width="430" height="85" rx="12" fill="#effaf3" stroke="#36a969" stroke-width="2"/>
+<text x="250.0" y="525.5" text-anchor="middle" font-size="20">No: check extracted text,</text>
+<text x="250.0" y="553.5" text-anchor="middle" font-size="20">terms, index and Publication</text>
+<rect x="600" y="490" width="465" height="85" rx="12" fill="#effaf3" stroke="#36a969" stroke-width="2"/>
+<text x="832.5" y="525.5" text-anchor="middle" font-size="20">Yes: inspect model configuration,</text>
+<text x="832.5" y="553.5" text-anchor="middle" font-size="20">Agent research, evidence and answer</text>
+<path d="M550 153 V195 M400 263 V295 H250 V325 M700 263 V295 H832 V325 M700 410 V450 H250 V490 M832 410 V490 M250 575 V620 H550 M832 575 V620 H550" fill="none" stroke="#8196a0" stroke-width="2"/>
+<text x="550" y="655" text-anchor="middle" font-size="19">Basic Query does not require a model</text>
+<text x="550" y="685" text-anchor="middle" font-size="19">Use diagnostics and diagnostic ID as needed to locate the failing stage</text>
+</g></svg>

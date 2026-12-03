@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="310" viewBox="0 0 1000 310" role="img"><rect width="100%" height="100%" fill="white"/><g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#173550">
+<rect x="160" y="15" width="680" height="100" rx="12" fill="#f4f6f8" stroke="#8b9cad" stroke-width="2"/>
+<text x="500.0" y="57.0" text-anchor="middle" font-size="21">output/debug/</text>
+<text x="500.0" y="87.0" text-anchor="middle" font-size="21">user_&lt;账户摘要&gt;/run_&lt;UTC时间&gt;_&lt;随机ID&gt;/</text>
+<path d="M500 115 V150 H255 V180" fill="none" stroke="#80939c" stroke-width="2.5"/>
+<path d="M500 150 H745 V180" fill="none" stroke="#80939c" stroke-width="2.5"/>
+<rect x="25" y="180" width="460" height="105" rx="12" fill="#edf8fc" stroke="#168ccb" stroke-width="2"/>
+<text x="255.0" y="224.5" text-anchor="middle" font-size="26" font-weight="700">platform/</text>
+<text x="255.0" y="254.5" text-anchor="middle" font-size="21">程序执行与工具事件</text>
+<rect x="515" y="180" width="460" height="105" rx="12" fill="#effaf3" stroke="#36a969" stroke-width="2"/>
+<text x="745.0" y="224.5" text-anchor="middle" font-size="26" font-weight="700">llm/</text>
+<text x="745.0" y="254.5" text-anchor="middle" font-size="21">模型交互与研究诊断</text>
+</g></svg>

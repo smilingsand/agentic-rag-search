@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1055" viewBox="0 0 1000 1055" role="img">
+<rect width="100%" height="100%" fill="#fff"/>
+<g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#173550">
+<text x="50" y="57" font-size="32" font-weight="700">Knowledge base lifecycle</text>
+<rect x="50" y="90" width="900" height="79" rx="12" fill="#edf8fc" stroke="#168ccb" stroke-width="2"/>
+<text x="78" y="123" font-size="24" font-weight="700">1  Prepare source material</text>
+<text x="78" y="152" font-size="19">Type B local directories or Type C standalone documents</text>
+<path d="M500 169 v18 m-6 -6 6 6 6 -6" fill="none" stroke="#8196a0" stroke-width="2"/>
+<rect x="50" y="195" width="900" height="79" rx="12" fill="#effaf3" stroke="#36a969" stroke-width="2"/>
+<text x="78" y="228" font-size="24" font-weight="700">2  Create a KB</text>
+<text x="78" y="257" font-size="19">New: establish the target KB</text>
+<path d="M500 274 v18 m-6 -6 6 6 6 -6" fill="none" stroke="#8196a0" stroke-width="2"/>
+<rect x="50" y="300" width="900" height="79" rx="12" fill="#edf8fc" stroke="#168ccb" stroke-width="2"/>
+<text x="78" y="333" font-size="24" font-weight="700">3  First publication</text>
+<text x="78" y="362" font-size="19">Insert: ingest, verify, and publish</text>
+<path d="M500 379 v18 m-6 -6 6 6 6 -6" fill="none" stroke="#8196a0" stroke-width="2"/>
+<rect x="50" y="405" width="900" height="79" rx="12" fill="#effaf3" stroke="#36a969" stroke-width="2"/>
+<text x="78" y="438" font-size="24" font-weight="700">4  Verify everyday queries</text>
+<text x="78" y="467" font-size="19">Status · List-docs · Query</text>
+<path d="M500 484 v18 m-6 -6 6 6 6 -6" fill="none" stroke="#8196a0" stroke-width="2"/>
+<rect x="50" y="510" width="900" height="79" rx="12" fill="#edf8fc" stroke="#168ccb" stroke-width="2"/>
+<text x="78" y="543" font-size="24" font-weight="700">5  Maintain the current collection</text>
+<text x="78" y="572" font-size="19">Insert · Update · Delete, followed by publication</text>
+<path d="M500 589 v18 m-6 -6 6 6 6 -6" fill="none" stroke="#8196a0" stroke-width="2"/>
+<rect x="50" y="615" width="900" height="79" rx="12" fill="#effaf3" stroke="#36a969" stroke-width="2"/>
+<text x="78" y="648" font-size="24" font-weight="700">6  Optional: Compact</text>
+<text x="78" y="677" font-size="19">Copy the verified current collection to a new KB ID</text>
+<path d="M500 694 v18 m-6 -6 6 6 6 -6" fill="none" stroke="#8196a0" stroke-width="2"/>
+<rect x="50" y="720" width="900" height="79" rx="12" fill="#edf8fc" stroke="#168ccb" stroke-width="2"/>
+<text x="78" y="753" font-size="24" font-weight="700">7  Verify and hand over</text>
+<text x="78" y="782" font-size="19">Check the new KB and queries; update names or catalog as needed</text>
+<path d="M500 799 v18 m-6 -6 6 6 6 -6" fill="none" stroke="#8196a0" stroke-width="2"/>
+<rect x="50" y="825" width="900" height="79" rx="12" fill="#effaf3" stroke="#36a969" stroke-width="2"/>
+<text x="78" y="858" font-size="24" font-weight="700">8  Optional: Full Drop of the old KB</text>
+<text x="78" y="887" font-size="19">Separate authorized review, prerequisites, and confirmation</text>
+<text x="50" y="1023" font-size="19" fill="#536a78">Compact and Full Drop are optional; routine maintenance does not require them.</text>
+</g></svg>

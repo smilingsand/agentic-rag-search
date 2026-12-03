@@ -17,10 +17,13 @@ Both modes use published material from the selected KB and the same controlled S
 
 ![Two query modes in the web app](images/Supported_Query_Methods_EN.svg)
 
-*The original illustration uses Chinese labels. On the Basic Query side, the reader operates Search, Find, and Read. On the Agentic Ask side, the model chooses the next inspection step and the platform performs the tool operation.*
+*The reader operates the tools in Basic Query; in Agentic Ask, the model selects steps and the platform performs the tool operations.*
 
 <a id="choose-and-search"></a>
 ## 1. Select a KB and search for candidates
+
+![Web query interface schematic: KB selection, Ask, Basic tools, and sources](images/Web_Query_Interface_EN.svg)
+
 
 1. Open `http://127.0.0.1:8002`, using the port set at startup.
 2. In the “资料库” (Knowledge Base) menu, select the demo KB you just published, such as “客服资料 C 类示例” (Type C support demo). A KB without a current Publication is normally absent from the default list. If the administrator configured a trusted supplemental catalog, the app can discover the KBs listed there.

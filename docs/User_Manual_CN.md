@@ -15,10 +15,13 @@
 
 两种方式共享所选库的已发布资料和受控 Search、Find、Read 工具。`Structured` 和 `User` 都是 Agentic Ask 内的回答展示方式。引用可以核对到来源，答案的含义和覆盖范围仍需结合原文判断。
 
-![平台支持的两种查询方式](images/Supported_Query_Methods.PNG)
+![平台支持的两种查询方式](images/Supported_Query_Methods.svg)
 
 <a id="choose-and-search"></a>
 ## 1. 选库并搜索候选
+
+![Web 查询界面示意：选库、问答、检索及引用](images/Web_Query_Interface.svg)
+
 
 1. 打开 `http://127.0.0.1:8002`，端口以启动时采用的设置为准。
 2. 在“资料库”下拉框选刚发布的演示库，例如“客服资料 C 类示例”。库还没有当前发布时，通常不会出现在默认列表中。若管理员补充了可信目录，则可发现其中配置的库。

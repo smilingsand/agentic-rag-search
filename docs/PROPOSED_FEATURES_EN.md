@@ -4,7 +4,22 @@
 
 This guide expands the fifteen candidates in the [project overview](../README.md#后续方向) to support design reviews and prioritization. Descriptions of current behavior are based on the public entry points and their implementation. All proposals still need design and validation. They imply neither current support nor a delivery date. Scenarios illustrate requirements and are not run results.
 
-[Ingestion](#sources) · [Retrieval and research](#retrieval) · [Agent architecture and integration](#integration) · [Performance and enterprise operations](#operations) · [Product direction and priorities](#priorities)
+[Product roadmap](#roadmap) · [Ingestion](#sources) · [Retrieval and research](#retrieval) · [Agent architecture and integration](#integration) · [Performance and enterprise operations](#operations) · [Product direction and priorities](#priorities)
+
+<a id="roadmap"></a>
+## Product roadmap
+
+The current roadmap groups candidate directions by priority. Its long-term direction is **Agentic RAG Application → Knowledge Retrieval & Research Platform → Enterprise Knowledge Infrastructure**. Phase 3 and the final position are a long-term vision, not current capabilities.
+
+![Product roadmap: core retrieval capabilities, architecture expansion, and enterprise readiness and scalability](images/Proposed_09_Product_Roadmap_EN.svg)
+
+| Phase | Candidate directions and goal |
+| --- | --- |
+| **Phase 1: Core Retrieval Capabilities (high priority)** | More document formats and structured content; OCR and multimodal understanding; Type D large documents and section-level retrieval; acquisition and synchronization of Type A online sources; Type B Follow Links; evidence coverage and answer quality evaluation for complex questions. The goal is to improve knowledge acquisition, retrieval, and research in the existing Agentic RAG product. See [items 1–4](#sources) and [items 5, 8–9](#retrieval). |
+| **Phase 2: Retrieval and Agent Architecture Expansion** | Vector and hybrid search, cross-KB retrieval and research, standardized API/MCP tool interfaces, a pluggable Agent Runtime, and integration with external Agent frameworks and platforms. The goal is to expand gradually from a standalone application into a knowledge retrieval and research platform serving different Agent applications. External integrations are candidates only. See [items 6–7](#retrieval) and [items 10–11](#integration). |
+| **Phase 3: Enterprise Readiness and Scalability** | Incremental indexing and performance optimization, parallel processing and caching, safe cleanup of historical indexes and data assets, KB backup, recovery and migration, and user authentication, access permissions, and auditing. The goal is to improve operational efficiency, reliability, and enterprise management gradually in response to business needs, data scale, and user numbers. See [items 12–15](#operations). |
+
+These phases express current priorities, not a fixed development schedule, delivery commitment, or strict sequential dependency. Some architectural directions can be tested earlier through small, independent experiments, especially Agent Runtime; performance and data safety work can also start earlier when operational needs warrant it.
 
 <a id="sources"></a>
 ## Ingestion and content understanding

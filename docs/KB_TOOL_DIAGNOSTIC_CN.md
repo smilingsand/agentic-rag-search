@@ -6,6 +6,9 @@
 
 [连接与库](#connection) · [会话和操作](#session) · [问答](#answers) · [诊断开关与文件](#debug) · [只读元数据](#metadata) · [获准的工具诊断](#live-tool)
 
+![故障排查流程示意](images/Troubleshooting_Flow.svg)
+
+
 | 看到什么 | 先看哪里 |
 | --- | --- |
 | Python 或模块不可用 | 项目目录、Python 3.12、虚拟环境 |
@@ -132,7 +135,7 @@ capture_validation_errors = true
 
 两套诊断可以同时开启，也可以只开启一套。启用模型仍由活动 TOML 的 `enabled` 和模型连接配置控制。任一模型捕获开关开启时，客户端在建立 HTTP 客户端前检查本地运行环境、目录权限和可写性。预检失败会阻止该客户端发请求，此时记录可能缺失或只有部分文件。复现后恢复原设置。模型配置详见[配置指南](Configuration_Guide_CN.md#model-config)。
 
-![两套 DEBUG 控制机制](images/Debug_Level.PNG)
+![两套 DEBUG 控制机制](images/Debug_Level.svg)
 
 *图：平台诊断与模型诊断分别在 `.env` 和模型 TOML 中配置。*
 

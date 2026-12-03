@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="740" viewBox="0 0 1000 740" role="img">
+<rect width="100%" height="100%" fill="#fff"/>
+<g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#173550">
+<text x="50" y="57" font-size="32" font-weight="700">Agent 研究与预算</text>
+<rect x="50" y="90" width="900" height="79" rx="12" fill="#edf8fc" stroke="#168ccb" stroke-width="2"/>
+<text x="78" y="123" font-size="24" font-weight="700">用户问题</text>
+<text x="78" y="152" font-size="19">Agentic Ask 开始受限的研究过程</text>
+<path d="M500 169 v18 m-6 -6 6 6 6 -6" fill="none" stroke="#8196a0" stroke-width="2"/>
+<rect x="50" y="195" width="900" height="79" rx="12" fill="#effaf3" stroke="#36a969" stroke-width="2"/>
+<text x="78" y="228" font-size="24" font-weight="700">LLM 分析并选择下一步</text>
+<text x="78" y="257" font-size="19">程序约束范围、用量和工具分派</text>
+<path d="M500 274 v18 m-6 -6 6 6 6 -6" fill="none" stroke="#8196a0" stroke-width="2"/>
+<rect x="50" y="300" width="900" height="79" rx="12" fill="#edf8fc" stroke="#168ccb" stroke-width="2"/>
+<text x="78" y="333" font-size="24" font-weight="700">Search / Find / Read</text>
+<text x="78" y="362" font-size="19">工具结果反馈给模型，供下一步研究</text>
+<path d="M500 379 v18 m-6 -6 6 6 6 -6" fill="none" stroke="#8196a0" stroke-width="2"/>
+<rect x="50" y="405" width="900" height="79" rx="12" fill="#effaf3" stroke="#36a969" stroke-width="2"/>
+<text x="78" y="438" font-size="24" font-weight="700">研究结束条件</text>
+<text x="78" y="467" font-size="19">调用预算 · 研究限制 · 阅读范围 · 时间限制</text>
+<path d="M500 484 v18 m-6 -6 6 6 6 -6" fill="none" stroke="#8196a0" stroke-width="2"/>
+<rect x="50" y="510" width="900" height="79" rx="12" fill="#edf8fc" stroke="#168ccb" stroke-width="2"/>
+<text x="78" y="543" font-size="24" font-weight="700">提交并校验研究结果</text>
+<text x="78" y="572" font-size="19">可能得到通过校验、部分覆盖、证据不足或失败状态</text>
+<text x="50" y="708" font-size="19" fill="#536a78">预算耗尽或校验失败可能使运行停止，不能保证产生答案。</text>
+<path d="M920 340 H940 V235 H920 M926 229 L920 235 L926 241" fill="none" stroke="#188f72" stroke-width="3" stroke-dasharray="7 5"/></g></svg>

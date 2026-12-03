@@ -222,7 +222,7 @@ source_data/
 
 两种方式共享所选库的已发布资料和受控 Search、Find、Read 工具。`Structured` 和 `User` 都是 Agentic Ask 内的回答展示方式。引用可以核对到来源，答案的含义和覆盖范围仍需结合原文判断。
 
-![概念图：Basic Query 由用户操作 Search、Find、Read；Agentic Ask 由模型决定查阅步骤](docs/images/Supported_Query_Methods.PNG)
+![概念图：Basic Query 由用户操作 Search、Find、Read；Agentic Ask 由模型决定查阅步骤](docs/images/Supported_Query_Methods.svg)
 
 *两种查询方式的概念图。*
 

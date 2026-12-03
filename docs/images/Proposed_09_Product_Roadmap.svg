@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="735" viewBox="0 0 1200 735" role="img" aria-labelledby="title desc">
+<title id="title">产品发展路线</title>
+<desc id="desc">当前优先级 · 可按实际需要并行探索</desc>
+<rect width="1200" height="735" fill="#fff"/>
+<g font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<text x="58" y="67" fill="#173550" font-size="38" font-weight="700">产品发展路线</text>
+<text x="58" y="104" fill="#50697b" font-size="21">当前优先级 · 可按实际需要并行探索</text>
+<rect x="58" y="140" width="1084" height="143" rx="18" fill="#eaf7fd" stroke="#36a5d1" stroke-width="2"/>
+<circle cx="111" cy="186" r="25" fill="#36a5d1"/>
+<text x="111" y="193" text-anchor="middle" fill="#fff" font-size="20" font-weight="700">01</text>
+<text x="155" y="188" fill="#173550" font-size="27" font-weight="700">核心检索能力完善</text>
+<text x="155" y="223" fill="#294e61" font-size="21">完善知识获取、检索和研究能力</text>
+<text x="155" y="256" fill="#50697b" font-size="19">文档与多模态 · A / B / D 类资料 · 证据与质量</text>
+<path d="M111 284 v14 m-7 -7 7 7 7 -7" fill="none" stroke="#8fa8b1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="58" y="310" width="1084" height="143" rx="18" fill="#eaf8f1" stroke="#38a879" stroke-width="2"/>
+<circle cx="111" cy="356" r="25" fill="#38a879"/>
+<text x="111" y="363" text-anchor="middle" fill="#fff" font-size="20" font-weight="700">02</text>
+<text x="155" y="358" fill="#173550" font-size="27" font-weight="700">检索与 Agent 架构扩展</text>
+<text x="155" y="393" fill="#294e61" font-size="21">服务不同 Agent 应用的知识检索与研究平台</text>
+<text x="155" y="426" fill="#50697b" font-size="19">向量与混合检索 · 跨库研究 · 接口与 Runtime</text>
+<path d="M111 454 v14 m-7 -7 7 7 7 -7" fill="none" stroke="#8fa8b1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="58" y="480" width="1084" height="143" rx="18" fill="#f0f5f6" stroke="#668b94" stroke-width="2"/>
+<circle cx="111" cy="526" r="25" fill="#668b94"/>
+<text x="111" y="533" text-anchor="middle" fill="#fff" font-size="20" font-weight="700">03</text>
+<text x="155" y="528" fill="#173550" font-size="27" font-weight="700">企业化与规模化</text>
+<text x="155" y="563" fill="#294e61" font-size="21">按业务需要提升效率、可靠性和管理能力</text>
+<text x="155" y="596" fill="#50697b" font-size="19">性能与缓存 · 安全清理 · 备份恢复 · 权限审计</text>
+<text x="58" y="705" fill="#50697b" font-size="19">长期愿景：应用 → 知识检索与研究平台 → 企业知识基础设施</text>
+</g></svg>

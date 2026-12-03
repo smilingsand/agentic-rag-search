@@ -6,6 +6,9 @@ This guide is for administrators maintaining local KBs. Section 1 describes the 
 
 [Plan](#plan) · [Create and publish](#publish) · [Update](#update) · [Delete documents](#delete-selected-documents) · [Compact](#compact) · [Full Drop](#drop) · [Backup and recovery](#backup)
 
+![KB lifecycle, with optional Compact and Full Drop](images/KB_Lifecycle_EN.svg)
+
+
 <a id="开始前"></a>
 <a id="plan"></a>
 ## 1. Confirm the source material and target

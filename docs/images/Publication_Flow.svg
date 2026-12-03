@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="750" viewBox="0 0 1100 750" role="img">
+<rect width="100%" height="100%" fill="white"/><g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#173550">
+<text x="50" y="55" font-size="30" font-weight="700">发布流程</text>
+<rect x="120" y="90" width="860" height="83" rx="12" fill="#edf8fc" stroke="#168ccb" stroke-width="2"/>
+<text x="550.0" y="125.0" text-anchor="middle" font-size="22" font-weight="700">ChangeSet</text>
+<text x="550.0" y="152.0" text-anchor="middle" font-size="19">记录本次文档变更</text>
+<path d="M550 173 v23 m-6 -6 6 6 6 -6" fill="none" stroke="#8196a0" stroke-width="2"/>
+<rect x="120" y="202" width="860" height="83" rx="12" fill="#effaf3" stroke="#36a969" stroke-width="2"/>
+<text x="550.0" y="237.0" text-anchor="middle" font-size="22" font-weight="700">Document Version / Asset</text>
+<text x="550.0" y="264.0" text-anchor="middle" font-size="19">固定原件版本与解析正文</text>
+<path d="M550 285 v23 m-6 -6 6 6 6 -6" fill="none" stroke="#8196a0" stroke-width="2"/>
+<rect x="120" y="314" width="860" height="83" rx="12" fill="#edf8fc" stroke="#168ccb" stroke-width="2"/>
+<text x="550.0" y="349.0" text-anchor="middle" font-size="22" font-weight="700">Manifest</text>
+<text x="550.0" y="376.0" text-anchor="middle" font-size="19">描述完整候选资料集合</text>
+<path d="M550 397 v23 m-6 -6 6 6 6 -6" fill="none" stroke="#8196a0" stroke-width="2"/>
+<rect x="120" y="426" width="860" height="83" rx="12" fill="#effaf3" stroke="#36a969" stroke-width="2"/>
+<text x="550.0" y="461.0" text-anchor="middle" font-size="22" font-weight="700">Index Generation</text>
+<text x="550.0" y="488.0" text-anchor="middle" font-size="19">构建并核验候选索引</text>
+<path d="M550 509 v23 m-6 -6 6 6 6 -6" fill="none" stroke="#8196a0" stroke-width="2"/>
+<rect x="120" y="538" width="860" height="83" rx="12" fill="#edf8fc" stroke="#168ccb" stroke-width="2"/>
+<text x="550.0" y="573.0" text-anchor="middle" font-size="22" font-weight="700">Publication / HEAD</text>
+<text x="550.0" y="600.0" text-anchor="middle" font-size="19">激活通过核验的发布</text>
+<text x="550" y="712" text-anchor="middle" font-size="19">HEAD 切换前失败或发生冲突时，旧的当前发布保持不变。</text>
+</g></svg>

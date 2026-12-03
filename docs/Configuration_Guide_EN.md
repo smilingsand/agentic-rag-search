@@ -268,6 +268,9 @@ Even with pins, a new Session must open the current Publication. An existing old
 
 ### Default locations
 
+![Local storage and index binding](images/Storage_Index_Binding_EN.svg)
+
+
 | Location | Contents |
 | --- | --- |
 | `kb/registry.sqlite3`, `kb/.r2a8-isolated` | Default Registry and the record binding its storage root and cluster identity |
