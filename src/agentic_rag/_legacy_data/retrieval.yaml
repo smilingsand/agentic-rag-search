@@ -1,0 +1,95 @@
+# ============================================================
+# Agentic RAG — Retrieval Configuration
+# ============================================================
+
+version: a3.2.1-v1
+
+# ============================================================
+# 1. Field-based Retrieval (A3.2.1-v1)
+# ============================================================
+# Used for default retrieval when --strategy is not specified.
+# Each field can be enabled or disabled independently.
+# At least one non-Tag field must be enabled.
+
+fields:
+  body: {enabled: true, weight: 1.0}
+  title: {enabled: false, weight: 3.0}
+  summary: {enabled: false, weight: 1.5}
+  entities: {enabled: false, weight: 2.0}
+  tags: {enabled: false, selected_boost: 1.5, ancestor_boost: 0.4, max_boost: 3.0}
+  search_hints: {enabled: false, weight: 0.7}
+
+
+# ============================================================
+# 2. Legacy / Preset Configuration (A3.2)
+# ============================================================
+# Used for backward compatibility and historical experiments.
+# Explicit --strategy B0..B4 overrides fields for that query.
+# default_strategy applies only to legacy configurations
+# without the fields block.
+# Preset weights are independent of fields weights.
+
+default_strategy: B0
+
+field_weights:
+  body: 1.0
+  title: 3.0
+  summary: 1.5
+  entities.name: 2.0
+  search_hints: 0.7
+
+strategies:
+  B0: {fields: [body], tags: false}
+  B1: {fields: [body, title], tags: false}
+  B2: {fields: [body, title, summary], tags: false}
+  B3: {fields: [body, title, entities.name], tags: true}
+  B4: {fields: [body, title, summary, entities.name, search_hints], tags: true}
+
+
+# ============================================================
+# 3. Common Configuration (All Retrieval Modes)
+# ============================================================
+# Shared by Field-based Retrieval and Legacy / Preset modes.
+
+top_k: 5
+
+tags:
+  selected_boost: 1.5
+  ancestor_boost: 0.4
+  max_boost: 3.0
+  matching_enabled: true
+  max_candidates_per_dimension: 4
+
+  aliases:
+    business_domain:
+      telecom.mobile: [mobile, mobile broadband]
+      telecom.mobile.sim_only: [sim only]
+      telecom.internet.nbn: [nbn, broadband]
+
+    document_type:
+      faq: [faq, frequently asked questions]
+      procedure: [step by step, instructions]
+      terms_conditions: [terms and conditions]
+      critical_information_summary: [critical information summary, cis]
+      key_fact_sheet: [key facts sheet, kfs]
+
+    topic:
+      account_management.cancellation: [cancel, cancellation, cancelling]
+      account_management.porting: [port, porting, number transfer, transfer my mobile number, keep my number]
+      account_management.verification: [verification, verify, identity check, otp]
+      pricing.fees: [fee, fees, charges]
+      pricing.promotion: [promotion, promotional, half price]
+      pricing.bundle_discount: [bundle, bundled]
+      service_features.data_allowance: [data allowance, monthly data, included data]
+      connectivity.speed: [speed, speeds, evening speeds]
+
+    customer_activity:
+      cancel: [cancel, cancellation, cancelling]
+      port_number: [port, porting, number transfer, transfer my mobile number, keep my number]
+      verify_identity: [verification, verify, identity check, otp]
+      bundle: [bundle, bundled]
+
+entities:
+  generic_names: [value, speedy, mobile, nbn, tangerine, max, plan, service, data]
+  generic_weight_factor: 0.1
+  max_matches: 8

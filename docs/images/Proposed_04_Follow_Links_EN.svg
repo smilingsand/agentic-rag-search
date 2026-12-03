@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="446" viewBox="0 0 900 446" role="img" aria-labelledby="title desc">
+  <title id="title">Follow Links: from product pages to related sources</title>
+  <desc id="desc">Follow recorded relationships within one Type B Publication to open related source text.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#467698"/></marker>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <rect x="0" y="0" width="900" height="446" rx="0" fill="#ffffff" stroke="none" stroke-width="1.5"/>
+    <text x="32" y="48" font-size="30" fill="#102a43" font-weight="700">Follow Links: from product pages to related sources</text>
+    <text x="33" y="76" font-size="15" fill="#506578">Follow recorded relationships within one Type B Publication to open related source text.</text>
+    <line x1="32" y1="93" x2="868" y2="93" stroke="#c9d8e2" stroke-width="1"/>
+    <rect x="42" y="178" width="154" height="67" rx="10" fill="#ffffff" stroke="#7bb9e6" stroke-width="1.5"/>
+    <text x="119.0" y="204" font-size="17" fill="#102a43" text-anchor="middle" font-weight="700">Product page</text>
+    <text x="119.0" y="227" font-size="14" fill="#34495b" text-anchor="middle">Pinned Publication</text>
+    <line x1="202" y1="212" x2="267" y2="212" stroke="#467698" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <line x1="267" y1="212" x2="277" y2="212" stroke="#467698" stroke-width="1.7"/>
+    <line x1="277" y1="145" x2="277" y2="278" stroke="#467698" stroke-width="1.7"/>
+    <line x1="277" y1="144" x2="312" y2="144" stroke="#467698" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <rect x="320" y="118" width="170" height="57" rx="10" fill="#f2f8ff" stroke="#7bb9e6" stroke-width="1.5"/>
+    <text x="405.0" y="144" font-size="17" fill="#102a43" text-anchor="middle" font-weight="700">T&amp;C</text>
+    <text x="405.0" y="167" font-size="14" fill="#34495b" text-anchor="middle">Terms and conditions</text>
+    <line x1="277" y1="211" x2="312" y2="211" stroke="#467698" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <rect x="320" y="185" width="170" height="57" rx="10" fill="#f2f8ff" stroke="#7bb9e6" stroke-width="1.5"/>
+    <text x="405.0" y="211" font-size="17" fill="#102a43" text-anchor="middle" font-weight="700">CIS</text>
+    <text x="405.0" y="234" font-size="14" fill="#34495b" text-anchor="middle">Key information summary</text>
+    <line x1="277" y1="278" x2="312" y2="278" stroke="#467698" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <rect x="320" y="252" width="170" height="57" rx="10" fill="#f2f8ff" stroke="#7bb9e6" stroke-width="1.5"/>
+    <text x="405.0" y="278" font-size="17" fill="#102a43" text-anchor="middle" font-weight="700">FAQ</text>
+    <text x="405.0" y="301" font-size="13" fill="#34495b" text-anchor="middle">Frequently asked questions</text>
+    <rect x="524" y="118" width="334" height="193" rx="12" fill="#f6f9fb" stroke="#c9d8e2" stroke-width="1.5"/>
+    <text x="548" y="153" font-size="20" fill="#102a43" font-weight="700">Controlled links</text>
+    <text x="548" y="181" font-size="15" fill="#34495b">Authorized targets in the same KB and release.</text>
+    <text x="548" y="204" font-size="15" fill="#34495b">Detect broken and repeated links and cycles.</text>
+    <text x="548" y="227" font-size="13" fill="#34495b">Bound by depth, expansion count, and tool budget.</text>
+    <text x="548" y="270" font-size="13" fill="#17583e" font-weight="700">Links lead to sources. Reading yields evidence.</text>
+    <rect x="42" y="347" width="145" height="43" rx="9" fill="#f2f8ff" stroke="#7bb9e6" stroke-width="1.5"/>
+    <text x="114.5" y="375" font-size="16" fill="#102a43" text-anchor="middle" font-weight="700">Search</text>
+    <line x1="194" y1="369" x2="217" y2="369" stroke="#467698" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <rect x="227" y="347" width="145" height="43" rx="9" fill="#f2f8ff" stroke="#7bb9e6" stroke-width="1.5"/>
+    <text x="299.5" y="375" font-size="16" fill="#102a43" text-anchor="middle" font-weight="700">Read</text>
+    <line x1="379" y1="369" x2="402" y2="369" stroke="#467698" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <rect x="412" y="347" width="218" height="43" rx="9" fill="#edf9f2" stroke="#72bc9b" stroke-width="1.5"/>
+    <text x="521.0" y="375" font-size="16" fill="#102a43" text-anchor="middle" font-weight="700">Follow Links</text>
+    <line x1="637" y1="369" x2="660" y2="369" stroke="#467698" stroke-width="1.7" marker-end="url(#arrow)"/>
+    <rect x="670" y="347" width="188" height="43" rx="9" fill="#f2f8ff" stroke="#7bb9e6" stroke-width="1.5"/>
+    <text x="764.0" y="375" font-size="16" fill="#102a43" text-anchor="middle" font-weight="700">Read</text>
+    <text x="42" y="420" font-size="14" fill="#506578">Proposed sequence. After finding related material, check whether it answers the relevant part of the question.</text>
+  </g>
+</svg>

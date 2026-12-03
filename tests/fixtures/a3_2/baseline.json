@@ -1,0 +1,482 @@
+[
+  {
+    "query": "How do I cancel my mobile service?",
+    "index": "agentic-rag-test1-documents-v1",
+    "top_k": 5,
+    "total": 16,
+    "hits": [
+      {
+        "document_id": "doc_3da9deeca1001502f32c",
+        "title": "How do I cancel my service?",
+        "score": 4.5526395,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/faq-cancellation.html",
+        "markdown_path": "output/docling/tangerine/pages/faq-cancellation.md"
+      },
+      {
+        "document_id": "doc_d20f88994c31bc1c386a",
+        "title": "How do I cancel my mobile/mobile broadband service?",
+        "score": 4.435843,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/faq-how-to-cancel-mobile-service.html",
+        "markdown_path": "output/docling/tangerine/pages/faq-how-to-cancel-mobile-service.md"
+      },
+      {
+        "document_id": "doc_79d0f6a9ebc6d8850038",
+        "title": "How do I cancel my nbn service?",
+        "score": 4.420348,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/faq-how-to-cancel-nbn-service.html",
+        "markdown_path": "output/docling/tangerine/pages/faq-how-to-cancel-nbn-service.md"
+      },
+      {
+        "document_id": "doc_a63b18745fc19468752e",
+        "title": "Tangerine SIM Only Mobile Plans",
+        "score": 3.9336865,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/Mobile SIM Only Plans.html",
+        "markdown_path": "output/docling/tangerine/pages/Mobile SIM Only Plans.md"
+      },
+      {
+        "document_id": "doc_6af011bc21fdf8aef2bf",
+        "title": "Tangerine NBN Plans and Mobile Bundles",
+        "score": 3.7450328,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/Internet nbn-plans.html",
+        "markdown_path": "output/docling/tangerine/pages/Internet nbn-plans.md"
+      }
+    ]
+  },
+  {
+    "query": "Is there a cancellation fee?",
+    "index": "agentic-rag-test1-documents-v1",
+    "top_k": 5,
+    "total": 14,
+    "hits": [
+      {
+        "document_id": "doc_8e3254338e03cffe8ecb",
+        "title": "Terms and Conditions: Tangerine NBN Bundle & Save Offer",
+        "score": 1.7209146,
+        "source_type": "pdf",
+        "source_path": "source-web/Tangerine/documents/Tangerine-Mobile-Bundle-T&Cs.pdf",
+        "markdown_path": "output/docling/tangerine/documents/Tangerine-Mobile-Bundle-T&Cs.md"
+      },
+      {
+        "document_id": "doc_aa30b6b299c8b02a0224",
+        "title": "Critical Information Summary: Residential NBN Service",
+        "score": 1.7086166,
+        "source_type": "pdf",
+        "source_path": "source-web/Tangerine/documents/Tangerine-NBN-CIS.pdf",
+        "markdown_path": "output/docling/tangerine/documents/Tangerine-NBN-CIS.md"
+      },
+      {
+        "document_id": "doc_60e775e806c294fda2a5",
+        "title": "Critical Information Summary: Residential SIM Only Mobile Phone Service",
+        "score": 1.6643004,
+        "source_type": "pdf",
+        "source_path": "source-web/Tangerine/documents/Tangerine-Mobile-CIS.pdf",
+        "markdown_path": "output/docling/tangerine/documents/Tangerine-Mobile-CIS.md"
+      },
+      {
+        "document_id": "doc_66f44946394e116ccd48",
+        "title": "50% off Mobile Plan Fees Offer: Terms and Conditions",
+        "score": 1.6403984,
+        "source_type": "pdf",
+        "source_path": "source-web/Tangerine/documents/Tangerine-Mobile-New-Customer-Promo-T&Cs.pdf",
+        "markdown_path": "output/docling/tangerine/documents/Tangerine-Mobile-New-Customer-Promo-T&Cs.md"
+      },
+      {
+        "document_id": "doc_0ced1647fea08d6ad6a4",
+        "title": "Is there a cancellation fee with Tangerine?",
+        "score": 1.5804383,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/faq-cancellation-fee.html",
+        "markdown_path": "output/docling/tangerine/pages/faq-cancellation-fee.md"
+      }
+    ]
+  },
+  {
+    "query": "How do I cancel my nbn service?",
+    "index": "agentic-rag-test1-documents-v1",
+    "top_k": 5,
+    "total": 16,
+    "hits": [
+      {
+        "document_id": "doc_3da9deeca1001502f32c",
+        "title": "How do I cancel my service?",
+        "score": 4.5367885,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/faq-cancellation.html",
+        "markdown_path": "output/docling/tangerine/pages/faq-cancellation.md"
+      },
+      {
+        "document_id": "doc_79d0f6a9ebc6d8850038",
+        "title": "How do I cancel my nbn service?",
+        "score": 4.4597445,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/faq-how-to-cancel-nbn-service.html",
+        "markdown_path": "output/docling/tangerine/pages/faq-how-to-cancel-nbn-service.md"
+      },
+      {
+        "document_id": "doc_d20f88994c31bc1c386a",
+        "title": "How do I cancel my mobile/mobile broadband service?",
+        "score": 4.379807,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/faq-how-to-cancel-mobile-service.html",
+        "markdown_path": "output/docling/tangerine/pages/faq-how-to-cancel-mobile-service.md"
+      },
+      {
+        "document_id": "doc_a63b18745fc19468752e",
+        "title": "Tangerine SIM Only Mobile Plans",
+        "score": 3.9074192,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/Mobile SIM Only Plans.html",
+        "markdown_path": "output/docling/tangerine/pages/Mobile SIM Only Plans.md"
+      },
+      {
+        "document_id": "doc_6af011bc21fdf8aef2bf",
+        "title": "Tangerine NBN Plans and Mobile Bundles",
+        "score": 3.7569623,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/Internet nbn-plans.html",
+        "markdown_path": "output/docling/tangerine/pages/Internet nbn-plans.md"
+      }
+    ]
+  },
+  {
+    "query": "How do I transfer my mobile number to Tangerine?",
+    "index": "agentic-rag-test1-documents-v1",
+    "top_k": 5,
+    "total": 16,
+    "hits": [
+      {
+        "document_id": "doc_18d40b5efac8c7cb1944",
+        "title": "What is the pre-port verification process?",
+        "score": 6.377547,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/faq-port-verification.html",
+        "markdown_path": "output/docling/tangerine/pages/faq-port-verification.md"
+      },
+      {
+        "document_id": "doc_cfa2fbc50a4c9af772dd",
+        "title": "Can I keep my existing mobile number?",
+        "score": 6.1042056,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/faq-porting.html",
+        "markdown_path": "output/docling/tangerine/pages/faq-porting.md"
+      },
+      {
+        "document_id": "doc_a63b18745fc19468752e",
+        "title": "Tangerine SIM Only Mobile Plans",
+        "score": 5.2202506,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/Mobile SIM Only Plans.html",
+        "markdown_path": "output/docling/tangerine/pages/Mobile SIM Only Plans.md"
+      },
+      {
+        "document_id": "doc_6af011bc21fdf8aef2bf",
+        "title": "Tangerine NBN Plans and Mobile Bundles",
+        "score": 5.1259494,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/Internet nbn-plans.html",
+        "markdown_path": "output/docling/tangerine/pages/Internet nbn-plans.md"
+      },
+      {
+        "document_id": "doc_3da9deeca1001502f32c",
+        "title": "How do I cancel my service?",
+        "score": 4.161963,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/faq-cancellation.html",
+        "markdown_path": "output/docling/tangerine/pages/faq-cancellation.md"
+      }
+    ]
+  },
+  {
+    "query": "What identity verification is needed for number porting?",
+    "index": "agentic-rag-test1-documents-v1",
+    "top_k": 5,
+    "total": 8,
+    "hits": [
+      {
+        "document_id": "doc_18d40b5efac8c7cb1944",
+        "title": "What is the pre-port verification process?",
+        "score": 17.111511,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/faq-port-verification.html",
+        "markdown_path": "output/docling/tangerine/pages/faq-port-verification.md"
+      },
+      {
+        "document_id": "doc_12d79155d7f808a7379d",
+        "title": "What to do if your mobile number transfer fails",
+        "score": 8.1441765,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/faq-porting-failed.html",
+        "markdown_path": "output/docling/tangerine/pages/faq-porting-failed.md"
+      },
+      {
+        "document_id": "doc_6af011bc21fdf8aef2bf",
+        "title": "Tangerine NBN Plans and Mobile Bundles",
+        "score": 4.589306,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/Internet nbn-plans.html",
+        "markdown_path": "output/docling/tangerine/pages/Internet nbn-plans.md"
+      },
+      {
+        "document_id": "doc_60e775e806c294fda2a5",
+        "title": "Critical Information Summary: Residential SIM Only Mobile Phone Service",
+        "score": 2.5974379,
+        "source_type": "pdf",
+        "source_path": "source-web/Tangerine/documents/Tangerine-Mobile-CIS.pdf",
+        "markdown_path": "output/docling/tangerine/documents/Tangerine-Mobile-CIS.md"
+      },
+      {
+        "document_id": "doc_a63b18745fc19468752e",
+        "title": "Tangerine SIM Only Mobile Plans",
+        "score": 2.44211,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/Mobile SIM Only Plans.html",
+        "markdown_path": "output/docling/tangerine/pages/Mobile SIM Only Plans.md"
+      }
+    ]
+  },
+  {
+    "query": "What is the mobile plan data allowance?",
+    "index": "agentic-rag-test1-documents-v1",
+    "top_k": 5,
+    "total": 16,
+    "hits": [
+      {
+        "document_id": "doc_60e775e806c294fda2a5",
+        "title": "Critical Information Summary: Residential SIM Only Mobile Phone Service",
+        "score": 6.732608,
+        "source_type": "pdf",
+        "source_path": "source-web/Tangerine/documents/Tangerine-Mobile-CIS.pdf",
+        "markdown_path": "output/docling/tangerine/documents/Tangerine-Mobile-CIS.md"
+      },
+      {
+        "document_id": "doc_4016711e5e6815a0ad7a",
+        "title": "Prepaid vs Postpaid AU Telco Providers",
+        "score": 4.908922,
+        "source_type": "pdf",
+        "source_path": "source-web/Tangerine/documents/Tangerine-Prepaid-VS-Postpaid.pdf",
+        "markdown_path": "output/docling/tangerine/documents/Tangerine-Prepaid-VS-Postpaid.md"
+      },
+      {
+        "document_id": "doc_6af011bc21fdf8aef2bf",
+        "title": "Tangerine NBN Plans and Mobile Bundles",
+        "score": 3.2597857,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/Internet nbn-plans.html",
+        "markdown_path": "output/docling/tangerine/pages/Internet nbn-plans.md"
+      },
+      {
+        "document_id": "doc_18d40b5efac8c7cb1944",
+        "title": "What is the pre-port verification process?",
+        "score": 2.2948587,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/faq-port-verification.html",
+        "markdown_path": "output/docling/tangerine/pages/faq-port-verification.md"
+      },
+      {
+        "document_id": "doc_a63b18745fc19468752e",
+        "title": "Tangerine SIM Only Mobile Plans",
+        "score": 2.2514448,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/Mobile SIM Only Plans.html",
+        "markdown_path": "output/docling/tangerine/pages/Mobile SIM Only Plans.md"
+      }
+    ]
+  },
+  {
+    "query": "What are the nbn typical evening speeds?",
+    "index": "agentic-rag-test1-documents-v1",
+    "top_k": 5,
+    "total": 16,
+    "hits": [
+      {
+        "document_id": "doc_6af011bc21fdf8aef2bf",
+        "title": "Tangerine NBN Plans and Mobile Bundles",
+        "score": 7.5310802,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/Internet nbn-plans.html",
+        "markdown_path": "output/docling/tangerine/pages/Internet nbn-plans.md"
+      },
+      {
+        "document_id": "doc_adfc8594d91f7777c330",
+        "title": "Key Facts Sheet: NBN Services",
+        "score": 6.938417,
+        "source_type": "pdf",
+        "source_path": "source-web/Tangerine/documents/Tangerine-NBN-KFS.pdf",
+        "markdown_path": "output/docling/tangerine/documents/Tangerine-NBN-KFS.md"
+      },
+      {
+        "document_id": "doc_aa30b6b299c8b02a0224",
+        "title": "Critical Information Summary: Residential NBN Service",
+        "score": 6.219023,
+        "source_type": "pdf",
+        "source_path": "source-web/Tangerine/documents/Tangerine-NBN-CIS.pdf",
+        "markdown_path": "output/docling/tangerine/documents/Tangerine-NBN-CIS.md"
+      },
+      {
+        "document_id": "doc_a63b18745fc19468752e",
+        "title": "Tangerine SIM Only Mobile Plans",
+        "score": 2.2857027,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/Mobile SIM Only Plans.html",
+        "markdown_path": "output/docling/tangerine/pages/Mobile SIM Only Plans.md"
+      },
+      {
+        "document_id": "doc_18d40b5efac8c7cb1944",
+        "title": "What is the pre-port verification process?",
+        "score": 2.209892,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/faq-port-verification.html",
+        "markdown_path": "output/docling/tangerine/pages/faq-port-verification.md"
+      }
+    ]
+  },
+  {
+    "query": "What terms apply to the mobile promotion?",
+    "index": "agentic-rag-test1-documents-v1",
+    "top_k": 5,
+    "total": 15,
+    "hits": [
+      {
+        "document_id": "doc_66f44946394e116ccd48",
+        "title": "50% off Mobile Plan Fees Offer: Terms and Conditions",
+        "score": 7.44907,
+        "source_type": "pdf",
+        "source_path": "source-web/Tangerine/documents/Tangerine-Mobile-New-Customer-Promo-T&Cs.pdf",
+        "markdown_path": "output/docling/tangerine/documents/Tangerine-Mobile-New-Customer-Promo-T&Cs.md"
+      },
+      {
+        "document_id": "doc_73e53d6ccd1174fa497f",
+        "title": "Tangerine Honeymoon NBN Discount Offer for New Customers: Terms and Conditions",
+        "score": 5.832895,
+        "source_type": "pdf",
+        "source_path": "source-web/Tangerine/documents/Tangerine-NBN-New-Customer-Promo-T&Cs.pdf",
+        "markdown_path": "output/docling/tangerine/documents/Tangerine-NBN-New-Customer-Promo-T&Cs.md"
+      },
+      {
+        "document_id": "doc_60e775e806c294fda2a5",
+        "title": "Critical Information Summary: Residential SIM Only Mobile Phone Service",
+        "score": 4.6669645,
+        "source_type": "pdf",
+        "source_path": "source-web/Tangerine/documents/Tangerine-Mobile-CIS.pdf",
+        "markdown_path": "output/docling/tangerine/documents/Tangerine-Mobile-CIS.md"
+      },
+      {
+        "document_id": "doc_8e3254338e03cffe8ecb",
+        "title": "Terms and Conditions: Tangerine NBN Bundle & Save Offer",
+        "score": 4.198956,
+        "source_type": "pdf",
+        "source_path": "source-web/Tangerine/documents/Tangerine-Mobile-Bundle-T&Cs.pdf",
+        "markdown_path": "output/docling/tangerine/documents/Tangerine-Mobile-Bundle-T&Cs.md"
+      },
+      {
+        "document_id": "doc_aa30b6b299c8b02a0224",
+        "title": "Critical Information Summary: Residential NBN Service",
+        "score": 3.1530104,
+        "source_type": "pdf",
+        "source_path": "source-web/Tangerine/documents/Tangerine-NBN-CIS.pdf",
+        "markdown_path": "output/docling/tangerine/documents/Tangerine-NBN-CIS.md"
+      }
+    ]
+  },
+  {
+    "query": "How does the mobile and nbn bundle discount work?",
+    "index": "agentic-rag-test1-documents-v1",
+    "top_k": 5,
+    "total": 16,
+    "hits": [
+      {
+        "document_id": "doc_6af011bc21fdf8aef2bf",
+        "title": "Tangerine NBN Plans and Mobile Bundles",
+        "score": 7.9421287,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/Internet nbn-plans.html",
+        "markdown_path": "output/docling/tangerine/pages/Internet nbn-plans.md"
+      },
+      {
+        "document_id": "doc_8e3254338e03cffe8ecb",
+        "title": "Terms and Conditions: Tangerine NBN Bundle & Save Offer",
+        "score": 5.716201,
+        "source_type": "pdf",
+        "source_path": "source-web/Tangerine/documents/Tangerine-Mobile-Bundle-T&Cs.pdf",
+        "markdown_path": "output/docling/tangerine/documents/Tangerine-Mobile-Bundle-T&Cs.md"
+      },
+      {
+        "document_id": "doc_66f44946394e116ccd48",
+        "title": "50% off Mobile Plan Fees Offer: Terms and Conditions",
+        "score": 4.994598,
+        "source_type": "pdf",
+        "source_path": "source-web/Tangerine/documents/Tangerine-Mobile-New-Customer-Promo-T&Cs.pdf",
+        "markdown_path": "output/docling/tangerine/documents/Tangerine-Mobile-New-Customer-Promo-T&Cs.md"
+      },
+      {
+        "document_id": "doc_73e53d6ccd1174fa497f",
+        "title": "Tangerine Honeymoon NBN Discount Offer for New Customers: Terms and Conditions",
+        "score": 3.8115323,
+        "source_type": "pdf",
+        "source_path": "source-web/Tangerine/documents/Tangerine-NBN-New-Customer-Promo-T&Cs.pdf",
+        "markdown_path": "output/docling/tangerine/documents/Tangerine-NBN-New-Customer-Promo-T&Cs.md"
+      },
+      {
+        "document_id": "doc_a63b18745fc19468752e",
+        "title": "Tangerine SIM Only Mobile Plans",
+        "score": 3.6010122,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/Mobile SIM Only Plans.html",
+        "markdown_path": "output/docling/tangerine/pages/Mobile SIM Only Plans.md"
+      }
+    ]
+  },
+  {
+    "query": "What happens to unused days when I cancel?",
+    "index": "agentic-rag-test1-documents-v1",
+    "top_k": 5,
+    "total": 16,
+    "hits": [
+      {
+        "document_id": "doc_60e775e806c294fda2a5",
+        "title": "Critical Information Summary: Residential SIM Only Mobile Phone Service",
+        "score": 5.4742374,
+        "source_type": "pdf",
+        "source_path": "source-web/Tangerine/documents/Tangerine-Mobile-CIS.pdf",
+        "markdown_path": "output/docling/tangerine/documents/Tangerine-Mobile-CIS.md"
+      },
+      {
+        "document_id": "doc_a63b18745fc19468752e",
+        "title": "Tangerine SIM Only Mobile Plans",
+        "score": 5.386304,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/Mobile SIM Only Plans.html",
+        "markdown_path": "output/docling/tangerine/pages/Mobile SIM Only Plans.md"
+      },
+      {
+        "document_id": "doc_79d0f6a9ebc6d8850038",
+        "title": "How do I cancel my nbn service?",
+        "score": 4.6625047,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/faq-how-to-cancel-nbn-service.html",
+        "markdown_path": "output/docling/tangerine/pages/faq-how-to-cancel-nbn-service.md"
+      },
+      {
+        "document_id": "doc_18d40b5efac8c7cb1944",
+        "title": "What is the pre-port verification process?",
+        "score": 4.001146,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/faq-port-verification.html",
+        "markdown_path": "output/docling/tangerine/pages/faq-port-verification.md"
+      },
+      {
+        "document_id": "doc_6af011bc21fdf8aef2bf",
+        "title": "Tangerine NBN Plans and Mobile Bundles",
+        "score": 3.6132824,
+        "source_type": "html",
+        "source_path": "source-web/Tangerine/pages/Internet nbn-plans.html",
+        "markdown_path": "output/docling/tangerine/pages/Internet nbn-plans.md"
+      }
+    ]
+  }
+]

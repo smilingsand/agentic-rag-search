@@ -1,0 +1,14 @@
+# Copy to llm.config.toml only if missing. This sample is never auto-loaded.
+enabled = false
+
+[api]
+provider = "deepseek"
+base_url = "https://api.deepseek.com"
+# Existing project default; server availability is not verified by local parsing.
+model = "deepseek-flash"
+
+# Independent of platform DEBUG; explicit local capture only.
+[debug]
+capture_requests = false
+capture_responses = false
+capture_validation_errors = false

@@ -1,0 +1,14 @@
+{
+  "registry_path": "kb/registry.sqlite3",
+  "asset_root": "kb",
+  "publication": {
+    "kb_id": "REPLACE_WITH_APPROVED_KB_ID",
+    "publication_id": "REPLACE_WITH_APPROVED_PUBLICATION_ID",
+    "generation_id": "REPLACE_WITH_APPROVED_GENERATION_ID",
+    "namespace": "REPLACE_WITH_REGISTRY_NAMESPACE",
+    "url": "http://127.0.0.1:9210",
+    "cluster_uuid": "REPLACE_WITH_VERIFIED_CLUSTER_UUID",
+    "index_uuid": "REPLACE_WITH_VERIFIED_INDEX_UUID",
+    "manifest_sha256": "REPLACE_WITH_VERIFIED_MANIFEST_SHA256"
+  }
+}

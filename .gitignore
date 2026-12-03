@@ -1,0 +1,35 @@
+# uv environment and Python/pytest artifacts
+/.venv/
+/.pytest_cache/
+__pycache__/
+*.pyc
+
+# Local configuration and credentials
+.env
+.env.*
+!/.env.example
+/configs/*.local.*
+/configs/llm.config.toml
+/configs/web-query.json
+
+# Workstation-local script
+/ds-bal.ps1
+
+# Agents Definition
+AGENTS.md
+
+# Local project records, private inputs, and runtime data
+/proj_info/
+/codex/
+/kb/
+/test_data/
+/output/
+
+# SQLite registries and temporary writes
+*.tmp
+*.sqlite3
+*.sqlite3-*
+
+# Windows Explorer metadata
+Thumbs.db
+Desktop.ini

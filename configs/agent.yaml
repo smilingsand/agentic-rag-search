@@ -1,0 +1,51 @@
+# Shared generic Research budgets. No provider enable/debug/taxonomy switches.
+# Published evidence and summary-only diagnostics are mandatory application policy.
+version: a5.2-v1
+agent:
+  budget_packages:
+    enabled: true
+    answer_reserve_tokens: 4096
+    closing_completion_tokens: 512
+    min_remaining_seconds: 30
+    packages:
+      - {max_llm_rounds: 12, max_llm_attempts: 15, max_tool_calls: 20, max_total_tokens: 36000, max_run_total_tokens: 56000}
+      - {max_llm_rounds: 14, max_llm_attempts: 18, max_tool_calls: 24, max_total_tokens: 42000, max_run_total_tokens: 62000}
+  # Read/Find limits may be tightened within the existing safety bounds.
+  document_limits:
+    max_lines_per_call: 100
+    max_chars_per_call: 12000
+    max_headings_per_call: 50
+    max_matches_per_call: 20
+    default_context_lines: 3
+    max_context_lines: 10
+    max_query_characters: 500
+  max_llm_rounds: 10
+  max_llm_attempts: 12
+  max_tool_calls: 16
+  max_wall_time_seconds: 600
+  max_context_chars: 64000
+  max_output_tokens: 2048
+  presentation_max_output_tokens: 2048
+  presentation_max_input_chars: 64000
+  presentation_timeout_seconds: 30
+  # Cumulative Research usage, including the evidence-backed closing request.
+  max_total_tokens: 30000
+  # Cumulative Research + Presentation usage per run.
+  max_run_total_tokens: 50000
+  max_answer_chars: 8000
+  max_question_chars: 4000
+  max_tool_result_chars: 12000
+  max_identical_tool_calls: 2
+  allow_finalization: false
+  max_finalization_requests: 0
+  max_lite_repair_attempts: 1
+  research_priority_guidance: false
+  evidence:
+    research_max_output_tokens: null  # null uses agent.max_output_tokens
+    finalization_max_output_tokens: 4096
+    max_requirements: 8
+    max_items: 16
+    max_excerpt_chars: 12000
+    max_total_excerpt_chars: 64000
+    max_claims: 8
+    max_structured_chars: 24000

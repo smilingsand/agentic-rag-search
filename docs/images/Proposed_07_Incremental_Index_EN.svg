@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="476" viewBox="0 0 900 476" role="img" aria-labelledby="title desc">
+  <title id="title">Full and incremental index builds</title>
+  <desc id="desc">Three of five documents changed. Compare the work for a new Generation.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#467698"/></marker>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <rect x="0" y="0" width="900" height="476" rx="0" fill="#ffffff" stroke="none" stroke-width="1.5"/>
+    <text x="32" y="48" font-size="30" fill="#102a43" font-weight="700">Full and incremental index builds</text>
+    <text x="33" y="76" font-size="15" fill="#506578">Three of five documents changed. Compare the work for a new Generation.</text>
+    <line x1="32" y1="93" x2="868" y2="93" stroke="#c9d8e2" stroke-width="1"/>
+    <rect x="32" y="112" width="148" height="52" rx="8" fill="#edf9f2" stroke="#72bc9b" stroke-width="1.5"/>
+    <text x="106" y="144" font-size="16" fill="#17583e" text-anchor="middle" font-weight="700">D1 updated</text>
+    <rect x="204" y="112" width="148" height="52" rx="8" fill="#edf9f2" stroke="#72bc9b" stroke-width="1.5"/>
+    <text x="278" y="144" font-size="16" fill="#17583e" text-anchor="middle" font-weight="700">D2 updated</text>
+    <rect x="376" y="112" width="148" height="52" rx="8" fill="#edf9f2" stroke="#72bc9b" stroke-width="1.5"/>
+    <text x="450" y="144" font-size="16" fill="#17583e" text-anchor="middle" font-weight="700">D3 updated</text>
+    <rect x="548" y="112" width="148" height="52" rx="8" fill="#f6f9fb" stroke="#c9d8e2" stroke-width="1.5"/>
+    <text x="622" y="144" font-size="16" fill="#506578" text-anchor="middle" font-weight="700">D4 unchanged</text>
+    <rect x="720" y="112" width="148" height="52" rx="8" fill="#f6f9fb" stroke="#c9d8e2" stroke-width="1.5"/>
+    <text x="794" y="144" font-size="16" fill="#506578" text-anchor="middle" font-weight="700">D5 unchanged</text>
+    <rect x="32" y="189" width="408" height="194" rx="12" fill="#f2f8ff" stroke="#7bb9e6" stroke-width="1.5"/>
+    <text x="52" y="221" font-size="21" fill="#102a43" font-weight="700">Current · Full build</text>
+    <text x="52" y="245" font-size="14" fill="#506578">Build index content for all five documents.</text>
+    <rect x="460" y="189" width="408" height="194" rx="12" fill="#f2f8ff" stroke="#7bb9e6" stroke-width="1.5"/>
+    <text x="480" y="221" font-size="21" fill="#102a43" font-weight="700">Proposed · Incremental build</text>
+    <text x="480" y="245" font-size="14" fill="#506578">Build three updates and reuse two unchanged items.</text>
+    <rect x="52" y="271" width="67" height="66" rx="8" fill="#edf9f2" stroke="#72bc9b" stroke-width="1.5"/>
+    <text x="85.5" y="296" font-size="16" fill="#102a43" text-anchor="middle" font-weight="700">D1</text>
+    <text x="85.5" y="321" font-size="14" fill="#17583e" text-anchor="middle">Build</text>
+    <rect x="127" y="271" width="67" height="66" rx="8" fill="#edf9f2" stroke="#72bc9b" stroke-width="1.5"/>
+    <text x="160.5" y="296" font-size="16" fill="#102a43" text-anchor="middle" font-weight="700">D2</text>
+    <text x="160.5" y="321" font-size="14" fill="#17583e" text-anchor="middle">Build</text>
+    <rect x="202" y="271" width="67" height="66" rx="8" fill="#edf9f2" stroke="#72bc9b" stroke-width="1.5"/>
+    <text x="235.5" y="296" font-size="16" fill="#102a43" text-anchor="middle" font-weight="700">D3</text>
+    <text x="235.5" y="321" font-size="14" fill="#17583e" text-anchor="middle">Build</text>
+    <rect x="277" y="271" width="67" height="66" rx="8" fill="#edf9f2" stroke="#72bc9b" stroke-width="1.5"/>
+    <text x="310.5" y="296" font-size="16" fill="#102a43" text-anchor="middle" font-weight="700">D4</text>
+    <text x="310.5" y="321" font-size="14" fill="#17583e" text-anchor="middle">Build</text>
+    <rect x="352" y="271" width="67" height="66" rx="8" fill="#edf9f2" stroke="#72bc9b" stroke-width="1.5"/>
+    <text x="385.5" y="296" font-size="16" fill="#102a43" text-anchor="middle" font-weight="700">D5</text>
+    <text x="385.5" y="321" font-size="14" fill="#17583e" text-anchor="middle">Build</text>
+    <text x="52" y="362" font-size="14" fill="#506578">Verify the candidate before switching Publication.</text>
+    <rect x="480" y="271" width="67" height="66" rx="8" fill="#edf9f2" stroke="#72bc9b" stroke-width="1.5"/>
+    <text x="513.5" y="296" font-size="16" fill="#102a43" text-anchor="middle" font-weight="700">D1</text>
+    <text x="513.5" y="321" font-size="14" fill="#17583e" text-anchor="middle">Build</text>
+    <rect x="555" y="271" width="67" height="66" rx="8" fill="#edf9f2" stroke="#72bc9b" stroke-width="1.5"/>
+    <text x="588.5" y="296" font-size="16" fill="#102a43" text-anchor="middle" font-weight="700">D2</text>
+    <text x="588.5" y="321" font-size="14" fill="#17583e" text-anchor="middle">Build</text>
+    <rect x="630" y="271" width="67" height="66" rx="8" fill="#edf9f2" stroke="#72bc9b" stroke-width="1.5"/>
+    <text x="663.5" y="296" font-size="16" fill="#102a43" text-anchor="middle" font-weight="700">D3</text>
+    <text x="663.5" y="321" font-size="14" fill="#17583e" text-anchor="middle">Build</text>
+    <rect x="705" y="271" width="67" height="66" rx="8" fill="#f6f9fb" stroke="#c9d8e2" stroke-width="1.5"/>
+    <text x="738.5" y="296" font-size="16" fill="#102a43" text-anchor="middle" font-weight="700">D4</text>
+    <text x="738.5" y="321" font-size="14" fill="#506578" text-anchor="middle">Reuse</text>
+    <rect x="780" y="271" width="67" height="66" rx="8" fill="#f6f9fb" stroke="#c9d8e2" stroke-width="1.5"/>
+    <text x="813.5" y="296" font-size="16" fill="#102a43" text-anchor="middle" font-weight="700">D5</text>
+    <text x="813.5" y="321" font-size="14" fill="#506578" text-anchor="middle">Reuse</text>
+    <text x="480" y="362" font-size="14" fill="#506578">Verify the candidate before switching Publication.</text>
+    <rect x="32" y="397" width="836" height="57" rx="10" fill="#edf9f2" stroke="#72bc9b" stroke-width="1.5"/>
+    <text x="50" y="421" font-size="15" fill="#17583e" font-weight="700">Pinned-version isolation</text>
+    <text x="50" y="441" font-size="14" fill="#34495b">Keep indexes used by Publications or valid Sessions and leases available. Do not overwrite them in place.</text>
+  </g>
+</svg>

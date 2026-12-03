@@ -1,0 +1,262 @@
+{
+  "$defs": {
+    "ClassificationTags": {
+      "additionalProperties": false,
+      "properties": {
+        "selected_tag_ids": {
+          "$ref": "#/$defs/TagIds"
+        },
+        "expanded_tag_ids": {
+          "$ref": "#/$defs/TagIds",
+          "description": "Derived from selected IDs and the versioned taxonomy; never model-selected",
+          "readOnly": true
+        }
+      },
+      "required": [
+        "selected_tag_ids"
+      ],
+      "title": "ClassificationTags",
+      "type": "object"
+    },
+    "Classifier": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "default": "not_run",
+          "minLength": 1,
+          "title": "Provider",
+          "type": "string"
+        },
+        "model": {
+          "default": "not_run",
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "prompt_version": {
+          "default": "not_run",
+          "minLength": 1,
+          "title": "Prompt Version",
+          "type": "string"
+        }
+      },
+      "title": "Classifier",
+      "type": "object"
+    },
+    "Entity": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "minLength": 1,
+          "title": "Type",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "name"
+      ],
+      "title": "Entity",
+      "type": "object"
+    },
+    "Review": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "default": "pending",
+          "enum": [
+            "pending",
+            "approved",
+            "rejected"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "flags": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Flags",
+          "type": "array"
+        }
+      },
+      "title": "Review",
+      "type": "object"
+    },
+    "TagIds": {
+      "additionalProperties": false,
+      "properties": {
+        "business_domain": {
+          "items": {
+            "minLength": 1,
+            "pattern": "^\\S+$",
+            "type": "string",
+            "enum": [
+              "telecom",
+              "telecom.internet",
+              "telecom.internet.nbn",
+              "telecom.mobile",
+              "telecom.mobile.sim_only"
+            ]
+          },
+          "title": "Business Domain",
+          "type": "array",
+          "uniqueItems": true
+        },
+        "document_type": {
+          "items": {
+            "minLength": 1,
+            "pattern": "^\\S+$",
+            "type": "string",
+            "enum": [
+              "comparison",
+              "critical_information_summary",
+              "faq",
+              "key_fact_sheet",
+              "policy",
+              "procedure",
+              "product_information",
+              "terms_conditions"
+            ]
+          },
+          "title": "Document Type",
+          "type": "array",
+          "uniqueItems": true
+        },
+        "topic": {
+          "items": {
+            "minLength": 1,
+            "pattern": "^\\S+$",
+            "type": "string",
+            "enum": [
+              "account_management",
+              "account_management.activation",
+              "account_management.cancellation",
+              "account_management.porting",
+              "account_management.verification",
+              "connectivity",
+              "connectivity.coverage",
+              "connectivity.equipment",
+              "connectivity.speed",
+              "contract_terms",
+              "contract_terms.no_lock_in",
+              "contract_terms.termination",
+              "eligibility",
+              "eligibility.new_customer",
+              "pricing",
+              "pricing.bundle_discount",
+              "pricing.fees",
+              "pricing.promotion",
+              "pricing.standard",
+              "service_features",
+              "service_features.data_allowance",
+              "service_features.databank",
+              "service_features.esim",
+              "service_features.international_calls",
+              "service_features.roaming",
+              "troubleshooting"
+            ]
+          },
+          "title": "Topic",
+          "type": "array",
+          "uniqueItems": true
+        },
+        "customer_activity": {
+          "items": {
+            "minLength": 1,
+            "pattern": "^\\S+$",
+            "type": "string",
+            "enum": [
+              "activate",
+              "bundle",
+              "cancel",
+              "change_plan",
+              "discover_compare",
+              "port_number",
+              "subscribe",
+              "travel",
+              "troubleshoot",
+              "verify_identity"
+            ]
+          },
+          "title": "Customer Activity",
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "title": "TagIds",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "document_id": {
+      "pattern": "^doc_[0-9a-f]{20}$",
+      "title": "Document Id",
+      "type": "string"
+    },
+    "source_sha256": {
+      "pattern": "^[0-9a-fA-F]{64}$",
+      "title": "Source Sha256",
+      "type": "string"
+    },
+    "taxonomy_version": {
+      "minLength": 1,
+      "title": "Taxonomy Version",
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "summary": {
+      "minLength": 1,
+      "title": "Summary",
+      "type": "string"
+    },
+    "classification": {
+      "$ref": "#/$defs/ClassificationTags"
+    },
+    "entities": {
+      "items": {
+        "$ref": "#/$defs/Entity"
+      },
+      "title": "Entities",
+      "type": "array"
+    },
+    "search_hints": {
+      "description": "Potential user search questions, not answers",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Search Hints",
+      "type": "array"
+    },
+    "classifier": {
+      "$ref": "#/$defs/Classifier"
+    },
+    "review": {
+      "$ref": "#/$defs/Review"
+    }
+  },
+  "required": [
+    "document_id",
+    "source_sha256",
+    "taxonomy_version",
+    "title",
+    "summary",
+    "classification"
+  ],
+  "title": "ClassificationResult",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

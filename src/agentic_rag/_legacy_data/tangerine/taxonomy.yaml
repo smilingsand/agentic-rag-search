@@ -1,0 +1,85 @@
+# A2.1 controlled taxonomy for Experiment A (Tangerine corpus)
+# Stable IDs are for indexing; labels are human-facing.
+version: "1.0.0"
+language: en
+policy:
+  allow_unknown_ids: false
+  allow_multiple_labels: true
+  allow_empty_dimensions: true
+  infer_ancestors: true
+  max_leaf_tags_per_dimension:
+    business_domain: 3
+    document_type: 2
+    topic: 8
+    customer_activity: 5
+  entity_names_are_open_vocabulary: true
+
+dimensions:
+  business_domain:
+    label: Business domain
+    description: Business areas covered by a document, independent of file format.
+    nodes:
+      - {id: telecom, label: Telecommunications}
+      - {id: telecom.internet, label: Internet, parent: telecom}
+      - {id: telecom.internet.nbn, label: NBN broadband, parent: telecom.internet}
+      - {id: telecom.mobile, label: Mobile services, parent: telecom}
+      - {id: telecom.mobile.sim_only, label: SIM-only mobile, parent: telecom.mobile}
+
+  document_type:
+    label: Document type
+    description: Genre or purpose of document, not necessarily legal authority.
+    nodes:
+      - {id: product_information, label: Product information}
+      - {id: faq, label: FAQ}
+      - {id: policy, label: Policy}
+      - {id: terms_conditions, label: Terms and conditions}
+      - {id: critical_information_summary, label: Critical Information Summary}
+      - {id: key_fact_sheet, label: Key Fact Sheet}
+      - {id: comparison, label: Comparison guide}
+      - {id: procedure, label: Procedure or how-to}
+
+  topic:
+    label: Topic
+    description: Topics substantively covered, not merely mentioned in navigation.
+    nodes:
+      - {id: pricing, label: Pricing}
+      - {id: pricing.standard, label: Standard pricing, parent: pricing}
+      - {id: pricing.promotion, label: Promotional pricing, parent: pricing}
+      - {id: pricing.fees, label: Fees and charges, parent: pricing}
+      - {id: pricing.bundle_discount, label: Bundle discounts, parent: pricing}
+      - {id: eligibility, label: Eligibility}
+      - {id: eligibility.new_customer, label: New customer eligibility, parent: eligibility}
+      - {id: contract_terms, label: Contract terms}
+      - {id: contract_terms.no_lock_in, label: No lock-in contract, parent: contract_terms}
+      - {id: contract_terms.termination, label: Termination conditions, parent: contract_terms}
+      - {id: service_features, label: Service features}
+      - {id: service_features.data_allowance, label: Data allowance, parent: service_features}
+      - {id: service_features.international_calls, label: International calling, parent: service_features}
+      - {id: service_features.roaming, label: Roaming and travel packs, parent: service_features}
+      - {id: service_features.esim, label: eSIM, parent: service_features}
+      - {id: service_features.databank, label: Data banking, parent: service_features}
+      - {id: connectivity, label: Connectivity}
+      - {id: connectivity.speed, label: Network speed, parent: connectivity}
+      - {id: connectivity.coverage, label: Network coverage, parent: connectivity}
+      - {id: connectivity.equipment, label: Modems and routers, parent: connectivity}
+      - {id: account_management, label: Account and service management}
+      - {id: account_management.cancellation, label: Cancellation information, parent: account_management}
+      - {id: account_management.porting, label: Number porting, parent: account_management}
+      - {id: account_management.verification, label: Identity or port verification, parent: account_management}
+      - {id: account_management.activation, label: Service activation, parent: account_management}
+      - {id: troubleshooting, label: Troubleshooting}
+
+  customer_activity:
+    label: Customer activity
+    description: What a customer is trying to do; can be absent for reference documents.
+    nodes:
+      - {id: discover_compare, label: Compare or choose a plan}
+      - {id: subscribe, label: Subscribe or sign up}
+      - {id: activate, label: Activate a service}
+      - {id: bundle, label: Bundle services}
+      - {id: change_plan, label: Change a plan}
+      - {id: cancel, label: Cancel a service}
+      - {id: port_number, label: Port a number}
+      - {id: verify_identity, label: Verify identity or ownership}
+      - {id: troubleshoot, label: Troubleshoot a problem}
+      - {id: travel, label: Use services while travelling}
