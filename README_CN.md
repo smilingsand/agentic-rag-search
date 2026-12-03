@@ -222,3 +222,9 @@ $python = '.\.venv\Scripts\python.exe'
 各项的现状、应用场景、实施思路和验证重点见[后续发展方向详解](docs/PROPOSED_FEATURES_CN.md)。
 
 上述方向为未来研究与功能扩展的候选项目，不代表当前版本已支持，也不构成具体交付时间承诺。
+
+## 开源许可证
+
+Copyright 2026 Chris Wang.
+
+本项目采用 [Apache License 2.0](LICENSE) 开源许可证。第三方材料仍遵循各自的许可证。

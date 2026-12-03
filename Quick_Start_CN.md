@@ -11,10 +11,10 @@
 <a id="setup"></a>
 ## 1. 获取源码并安装依赖
 
-在 GitHub 项目页面选择 **Code → Download ZIP** 并解压。解压后进入含有 `pyproject.toml` 的目录。已安装 Git 的读者也可以把下面的占位符替换为项目页面提供的克隆地址，再运行命令。
+在 GitHub 项目页面选择 **Code → Download ZIP** 并解压。解压后进入含有 `pyproject.toml` 的目录。已安装 Git 的读者也可以运行下面的命令克隆仓库。
 
 ```powershell
-git clone 'REPLACE_WITH_REPOSITORY_URL' agentic-rag-search
+git clone 'https://github.com/smilingsand/agentic-rag-search.git' agentic-rag-search
 Set-Location -LiteralPath '.\agentic-rag-search'
 ```
 

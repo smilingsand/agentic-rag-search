@@ -11,10 +11,10 @@ This guide is for first-time users of Agentic RAG Search on Windows. Publish a T
 <a id="setup"></a>
 ## 1. Get the source and install dependencies
 
-On the GitHub project page, select **Code → Download ZIP**, extract the archive, and open the directory containing `pyproject.toml`. If you have Git, replace the placeholder with the clone URL shown on the project page, then run the command below.
+On the GitHub project page, select **Code → Download ZIP**, extract the archive, and open the directory containing `pyproject.toml`. If you have Git, run the command below to clone the repository.
 
 ```powershell
-git clone 'REPLACE_WITH_REPOSITORY_URL' agentic-rag-search
+git clone 'https://github.com/smilingsand/agentic-rag-search.git' agentic-rag-search
 Set-Location -LiteralPath '.\agentic-rag-search'
 ```
 

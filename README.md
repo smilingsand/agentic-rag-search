@@ -222,3 +222,9 @@ When a question spans multiple files and conditions, the model may miss a key do
 For current limitations, use cases, design ideas, and validation criteria, see [Proposed Features](docs/PROPOSED_FEATURES_EN.md).
 
 These are candidates for future research and development. They do not imply current support or a delivery schedule.
+
+## License
+
+Copyright 2026 Chris Wang.
+
+This project is licensed under the [Apache License 2.0](LICENSE). Third-party materials remain subject to their respective licenses.
