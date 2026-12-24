@@ -109,11 +109,11 @@ After verifying settings and supplying the key, set `enabled` to `true`. Supply 
 | --- | --- | --- |
 | `enabled` | Template and default are `false`. Accepts Boolean `true` or `false` | Allows model requests |
 | `mode` / `adapter` | Omitted in template. Fixed to `api` and `openai_compatible` | Public Ask uses `DeepSeekAdapter` with an OpenAI Chat Completions-compatible client. The adapter name does not restrict the provider |
-| `api.provider` / `api.model` | Template: `deepseek` / `deepseek-flash`. Both are nonempty strings of 1–200 characters. Letters, digits, `_`, `.`, `/`, `:`, spaces, and hyphens are allowed. A model placeholder containing `REPLACE` is rejected regardless of case | `provider` is only a service label. It does not select authentication, endpoint, or vendor. `model` is sent to the service |
+| `api.provider` / `api.model` | Template: `deepseek` / `deepseek-flash`. Both are nonempty strings of 1–200 characters. Letters, digits, `_`, `.`, `/`, `:`, spaces, and hyphens are allowed. A model placeholder containing `REPLACE` is rejected regardless of case | `provider` is only a service label and accepts the name of any compatible service. It does not select authentication, endpoint, or vendor. With the label `deepseek`, in any letter case, or DeepSeek's official host, requests carry that service's own parameter to turn off `thinking`. If a DeepSeek model behind another gateway fails after the first lookups, try the label `deepseek`. `model` is sent to the service |
 | `api.base_url` | Template: `https://api.deepseek.com`. Use HTTPS or HTTP on local loopback. No credentials, query, or `#` fragment. Port 0 is invalid | The client keeps the API path prefix and appends `/chat/completions`. Browser requests cannot change the address or provide the key |
 | `api.api_key` | Rejected in TOML. Use `LLM_API_KEY` | Pass credentials separately |
 | `api.timeout_seconds` | Omitted in template. Default 60 seconds, greater than 0 and at most 600 | Per-model-request limit. A call may use a shorter limit. Research has a separate total time limit |
-| `api.max_retries` / `api.allow_unauthenticated` | Omitted in template. Fixed to `0` / `false` | The client requires a key and does not automatically retry |
+| `api.max_retries` / `api.allow_unauthenticated` | Omitted in template. Fixed to `0` / `false` | The client requires a key and does not retry by itself. Research retries 429, 502, 503, and connection failures at most once, counted against `max_llm_attempts` |
 | `api.max_tokens_parameter` | Omitted in template. Defaults to `max_tokens`; also accepts `max_completion_tokens` | Selects which request field limits model output |
 
 Unknown TOML fields are rejected. Ask reports failures for missing or invalid model configuration.

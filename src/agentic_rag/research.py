@@ -39,7 +39,7 @@ class PublishedResearch:
 
     @diagnostic_run()
     def answer(self,question,*,answer_mode="structured"):
-        from agentic_rag.agent.runtime import DocumentAgent
+        from agentic_rag.agent.runtime import DocumentAgent, only_recoverable_errors
         from agentic_rag.agent.assembly import published_dispatcher
         from agentic_rag.agent.models import load_agent_settings
         from agentic_rag.lite_answer import fallback, structured, checked_result
@@ -74,13 +74,17 @@ class PublishedResearch:
                     repeated_read_detection=False,compact_search_presentation=False))))
             result=DocumentAgent(provider,dispatcher,limits,secrets=secrets,provider_max_retries=0,
                 trace_dir=None,research_protocol='semantic-lite-v1',answer_language='auto').run(question)
+            # The final answer has its own citation check. A mistaken range or an
+            # over-long read on the way to it must not discard it.
+            accepted_run=(result.status=='completed' or result.status=='completed_with_tool_errors'
+                          and only_recoverable_errors(result.errors))
             client=getattr(provider,'client',provider)
             capture_status=getattr(client,'debug_status',{})
-            self.query.debug.record_tool('agent_tool','ok' if result.status=='completed' else 'failed',
+            self.query.debug.record_tool('agent_tool','ok' if accepted_run else 'failed',
                 elapsed_ms=int(result.elapsed_seconds*1000),tool_calls=result.executed_tool_calls,
                 model_calls=result.llm_attempts,evidence_count=(result.evidence_report.get('ledger') or {}).get('item_count',0),
                 stop_reason=result.stop_reason,diagnostic_id=result.run_id,capture_id=capture_status.get('run_id'))
-            if result.status!='completed':
+            if not accepted_run:
                 return {**failure,'failure_code':'AGENT_RUN_REJECTED','stop_reason':result.stop_reason,
                     'usage':usage_summary(result),'diagnostic_id':result.run_id}
             research=result.evidence_report.get('research_result')
@@ -129,6 +133,7 @@ class PublishedResearch:
                 answer_semantics_verified=False,coverage_verified=False,abstained=not bool(sources),
                 protocol='semantic-lite-v1',tool_calls=result.executed_tool_calls,
                 answer_mode=answer_mode,presentation_status=presentation_status,
+                recovered_tool_errors=[e['code'] for e in result.errors],
                 usage=usage_summary(result,presentation))
         except ValueError as exc:
             if str(exc).startswith('AGENT_CONFIG_INVALID:'):
@@ -163,6 +168,7 @@ class PublishedResearch:
                 sources.append(dict(citation_id=cite['citation_id'],evidence_id=cite['evidence_id'],
                     document_id=ref.document_id,title=public_text(re.split(r'[/\\]',ref.title)[-1],secrets),
                     start_line=cite['start_line'],end_line=cite['end_line'],excerpt=public_text(current.excerpt[:1600],secrets),
+                    excerpt_truncated=len(current.excerpt)>1600,
                     kb_id=published.kb_id,publication_id=published.publication_id,generation_id=published.generation_id,
                     unit_id=unit.unit_id,version_id=unit.version.version_id,revision_id=unit.content_revision_id,
                     asset_sha256=current.artifact_sha256,source_sha256=ref.source_sha256))
@@ -192,4 +198,5 @@ def web_answer(result):
         stop_reason=result.get('stop_reason'),diagnostic_id=result.get('diagnostic_id'),
         answer_text=result.get('answer_text'),presentation_status=result.get('presentation_status'),
         abstained=result.get('abstained',False),usage=result.get('usage'),
-        sources=[{key:s[key] for key in ('citation_id','title','start_line','end_line')} for s in result.get('sources',[])])
+        recovered_tool_errors=len(result.get('recovered_tool_errors',[])),
+        sources=[{key:s[key] for key in ('citation_id','title','start_line','end_line','excerpt','excerpt_truncated')} for s in result.get('sources',[])])

@@ -298,7 +298,7 @@ def test_nested_baseline_locators_survive_full_publish(wf, platform, tmp_path):
         namespace = db.execute('SELECT namespace FROM publication_environment').fetchone()[0]
     io = wf.backend.io
     target = wf.backend.target(base, namespace)
-    uuid = io.create(target, index_spec())
+    uuid = io.create(target, index_spec(base.definition.schema_version))
     io.write(target, uuid, materialize(wf.pub, kb_id='c', publication_id='baseline', generation_id=gen.generation_id))
     io.seal(target, uuid)
     wf.pub.validate('c', 'baseline')

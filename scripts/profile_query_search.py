@@ -66,7 +66,7 @@ class MockIndex:
         if path=='/'+self.index+'/_refresh':return httpx.Response(200,json={'_shards':{'failed':0}})
         if path=='/'+self.index+'/_search':
             body=json.loads(request.content);rows=[]
-            query=body.get('query',{}).get('match',{}).get('text')
+            query=body.get('query',{}).get('multi_match',{}).get('query')
             if query is not None:self.search_calls+=1;self.query_chars=len(query)
             tokens=re.findall(r'[a-z0-9]+|[\u4e00-\u9fff]+',(query or '').lower())
             for key,value in self.documents.items():
@@ -122,8 +122,8 @@ def profile(question=QUESTION,top_k=5,documents=1,timeout_seconds=20,*,_root=Non
     app=None
     deadline=Deadline(timeout_seconds);started=perf_counter();report={}
     try:
-        kb='profile';definition=IndexDefinition(kb_id=kb,index_definition_id='bm25',backend='opensearch',strategy='bm25',schema_version='s1')
-        generation=IndexGeneration(kb_id=kb,generation_id='g1',index_definition_id='bm25',schema_version='s1',generation_number=1,physical_index_name=physical_index_name(definition,1))
+        kb='profile';definition=IndexDefinition(kb_id=kb,index_definition_id='bm25',backend='opensearch',strategy='bm25',schema_version='s2')
+        generation=IndexGeneration(kb_id=kb,generation_id='g1',index_definition_id='bm25',schema_version='s2',generation_number=1,physical_index_name=physical_index_name(definition,1))
         backend=MockIndex(generation.physical_index_name,deadline)
         with isolated_dependencies(root,backend) as (observer,context):
             registry=Registry(root/'registry.sqlite3');store=AssetStore(root/'a');registry.initialize()

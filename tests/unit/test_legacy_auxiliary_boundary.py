@@ -2,8 +2,10 @@
 from pathlib import Path
 import json
 import os
+import stat
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -31,10 +33,12 @@ def test_formal_settings_ignore_legacy_values(tmp_path, monkeypatch):
 
 @pytest.fixture
 def simulate_symlink(monkeypatch):
-    original = Path.is_symlink
+    original = config.lstat_or_none
 
     def simulate(link):
-        monkeypatch.setattr(Path, 'is_symlink', lambda path: path == link or original(path))
+        # Creating a real symlink needs a Windows privilege; answer like one instead.
+        fake = SimpleNamespace(st_mode=stat.S_IFLNK | 0o777, st_reparse_tag=0, st_file_attributes=0)
+        monkeypatch.setattr(config, 'lstat_or_none', lambda path: fake if Path(path) == link else original(path))
 
     return simulate
 

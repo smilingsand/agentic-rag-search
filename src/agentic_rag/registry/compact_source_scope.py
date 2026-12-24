@@ -6,7 +6,8 @@ from agentic_rag.registry import version_roots
 from agentic_rag.registry.repositories import RegistryConflict
 
 
-def validate(pub, repo, target_kb, request):
+def validate(pub, repo, target_kb, request, *, contents=True):
+    """Without ``contents`` only the pinned source HEAD is rechecked, for per-file steps."""
     scope = request.get('compact_source')
     if not isinstance(scope, dict):
         raise RegistryConflict('Invalid mixed Compact source scope')
@@ -28,6 +29,8 @@ def validate(pub, repo, target_kb, request):
     if (head.active_publication_id != scope['publication_id'] or head.revision != scope['revision']
             or repo.get_knowledge_base(source_kb).status != 'active'):
         raise RegistryConflict('Mixed Compact source HEAD changed')
+    if not contents:
+        return
     manifest = pub._load(repo, source_kb, head.active_publication_id, verify_files=False)
     if (not isinstance(manifest, PublicationManifestV2) or manifest.sha256 != scope['manifest_sha256']
             or manifest.source_root_id is None or manifest.source_root_id == request.get('source_root_id')):

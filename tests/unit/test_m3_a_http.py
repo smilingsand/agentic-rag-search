@@ -22,7 +22,7 @@ def fake_state(index):
             if not state['created']:
                 return httpx.Response(404, json={})
             settings = {'uuid': 'other' if state['wrong_uuid'] else UUID, 'number_of_shards': '1', 'number_of_replicas': '0', 'blocks': {'write': 'true' if state['blocked'] else 'false'}}
-            return httpx.Response(200, json={index: {'aliases': {'old': {}} if state['alias'] else {}, 'settings': {'index': settings}, 'mappings': ({'dynamic': 'true', 'properties': {}} if state['wrong_mapping'] else index_spec()['mappings'])}})
+            return httpx.Response(200, json={index: {'aliases': {'old': {}} if state['alias'] else {}, 'settings': {'index': settings}, 'mappings': ({'dynamic': 'true', 'properties': {}} if state['wrong_mapping'] else index_spec('s1')['mappings'])}})
         if req.url.path == '/' + index + '/_settings' and req.method == 'PUT':
             state['blocked'] = True
             return httpx.Response(200, json={'acknowledged': True})
@@ -96,10 +96,10 @@ def test_mock_wrong_cluster_alias_uuid_and_bulk_failure(candidate):
         assert ('PUT', '/' + index) not in state['requests']
         state['wrong_cluster'] = False
         with pytest.raises(M3AHTTPError, match='uncertain'):
-            client.create(index_spec())
+            client.create(index_spec('s1'))
         client.close()
         client = adapter(candidate, transport)
-        client.create(index_spec())
+        client.create(index_spec('s1'))
         docs = materialize(service, kb_id='c', publication_id='p1', generation_id='g1')
         key = next(iter(docs))
         with pytest.raises(M3AHTTPError): client.bulk_create(UUID, {key: {**docs[key], 'text': 'altered'}})
@@ -123,7 +123,7 @@ def test_collision_and_untrusted_target_fail_closed(candidate):
     state['created'] = True
     client = adapter(candidate, transport)
     try:
-        with pytest.raises(M3AHTTPError): client.create(index_spec())
+        with pytest.raises(M3AHTTPError): client.create(index_spec('s1'))
         assert ('PUT', '/' + index) not in state['requests']
     finally:
         client.close()

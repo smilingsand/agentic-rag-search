@@ -176,6 +176,16 @@ class PublicationService:
             self._environment(repo)
             return self._load(repo, kb_id, publication_id, verify_files=False)
 
+    def _same_candidate(self, manifest):
+        """Cheap recheck that the Registry still binds this already verified manifest."""
+        with self.registry.connection() as db:
+            repo = PublicationRepositories(db)
+            self._environment(repo)
+            row = repo.candidate(manifest.kb_id, manifest.publication_id)
+            return ((row['generation_id'], row['base_publication_id'], row['base_revision'], row['manifest_sha256'])
+                    == (manifest.generation.generation_id, manifest.base_publication_id,
+                        manifest.base_revision, manifest.sha256))
+
     def get_publication(self, kb_id, publication_id):
         with self.registry.connection() as db:
             repo = PublicationRepositories(db)

@@ -50,7 +50,7 @@ def test_mock_backend_is_stateful_and_honors_size():
     backend = probe.MockIndex('arp-dev-synthetic', probe.Deadline(10))
     backend.documents = {'a': {'text': 'agent agent'}, 'b': {'text': 'agent'}}
     with httpx.Client(transport=httpx.MockTransport(backend)) as client:
-        result = client.post('http://127.0.0.1:9210/arp-dev-synthetic/_search', json={'query': {'match': {'text': 'agent'}}, 'size': 1}).json()
+        result = client.post('http://127.0.0.1:9210/arp-dev-synthetic/_search', json={'query': {'multi_match': {'query': 'agent'}}, 'size': 1}).json()
         assert result['hits']['total']['value'] == 2
         assert [row['_id'] for row in result['hits']['hits']] == ['a']
         with pytest.raises(AssertionError):

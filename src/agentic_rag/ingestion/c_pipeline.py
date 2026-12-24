@@ -20,7 +20,8 @@ def parse_document(source: bytes, extension: str) -> ParsedDocument:
     markdown = extract_markdown(source, extension)
     if not markdown.strip():
         raise TextExtractionError('Document contains no extractable text')
-    return ParsedDocument(markdown=markdown)
+    # DOCX extraction gained headings and content controls in version 2.
+    return ParsedDocument(markdown=markdown, processor_version='2' if extension.lower().lstrip('.') == 'docx' else '1')
 
 
 def _identity(prefix, *parts):

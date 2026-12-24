@@ -667,7 +667,10 @@ def test_cli_compact_source_rejects_extra_or_outside_link_before_gate(offline_cl
 
 
 def test_simulated_reparse_point_blocks_compact_drop_before_gate(b_workflow, monkeypatch):
+    import stat
     from pathlib import Path
+    from types import SimpleNamespace
+    from agentic_rag import config
     from agentic_rag.assets.store import AssetPathError
     workflow, source, originals = b_workflow
     result = compact_rooted_b(workflow, 'c', 'copy')
@@ -675,9 +678,9 @@ def test_simulated_reparse_point_blocks_compact_drop_before_gate(b_workflow, mon
     head = workflow.pub.get_head('copy')
     suspect = workflow.pub.store.root/workflow.pub.store._kb('copy')/'compact_source'/'simulated-link'
     suspect.mkdir()
-    path_type = type(Path())
-    original = path_type.is_symlink
-    monkeypatch.setattr(path_type, 'is_symlink', lambda self: self == suspect or original(self))
+    original = config.lstat_or_none
+    fake = SimpleNamespace(st_mode=stat.S_IFLNK | 0o777, st_reparse_tag=0, st_file_attributes=0, st_nlink=1)
+    monkeypatch.setattr(config, 'lstat_or_none', lambda path: fake if Path(path) == suspect else original(path))
     with workflow.pub.registry.connection() as db:
         db.execute('BEGIN IMMEDIATE')
         offline_drop_gate.install(db)

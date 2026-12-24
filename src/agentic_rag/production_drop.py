@@ -7,13 +7,15 @@ import ipaddress
 import json
 import os
 import re
+import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
 import httpx
 
 from agentic_rag.domain.contracts import AssetRef
-from agentic_rag.indexing.opensearch import safe_index
+from agentic_rag.indexing.generation_documents import index_spec
+from agentic_rag.indexing.opensearch import normalized_mapping, safe_index
 from agentic_rag.publication.index_validation import ProductionIndexEvidence, check_evidence
 from agentic_rag.publication.manifest import canonical, digest
 from agentic_rag.registry import migrations, pending_preparation_schema as prep_schema
@@ -46,9 +48,9 @@ class IndexOwner:
 
     def close(self):self.http.close()
 
-    def _request(self,method,path,*,missing=False,params=None):
+    def _request(self,method,path,*,missing=False,params=None,body=None):
         try:
-            r=self.http.request(method,path,params=params)
+            r=self.http.request(method,path,params=params,json=body)
             if r.status_code==404 and missing:return None
             r.raise_for_status();v=r.json()
             if type(v) is not dict:raise ValueError('object required')
@@ -61,7 +63,7 @@ class IndexOwner:
         if x.get('cluster_uuid')!=self.cluster_uuid or x.get('version',{}).get('distribution')!='opensearch':
             raise DropError('Cluster identity mismatch')
 
-    def inspect(self,name,uuid,*,missing=False):
+    def inspect(self,name,uuid,*,missing=False,sealed=True):
         safe_index(name)
         if not isinstance(uuid,str) or not uuid.strip() or uuid in ('*','_na_'):
             raise DropError('Index UUID is not known')
@@ -69,9 +71,30 @@ class IndexOwner:
         if data is None:return False
         if set(data)!={name} or type(data[name]) is not dict or data[name].get('aliases')!={}:raise DropError('Index is ambiguous or has aliases')
         settings=data[name].get('settings',{}).get('index',{})
-        if settings.get('uuid')!=uuid or str(settings.get('blocks',{}).get('write',False)).lower()!='true':
+        if settings.get('uuid')!=uuid or (sealed and str(settings.get('blocks',{}).get('write',False)).lower()!='true'):
             raise DropError('Index UUID or seal mismatch')
         return True
+
+    def abandoned_uuid(self,name,recorded):
+        """Identify the index of a cancelled batch; None when it was never created.
+
+        A recorded UUID came from our own create response and must still match.
+        Without one the process stopped between create and that record, before
+        any document was written: accept only our mapping and an empty index.
+        """
+        safe_index(name);self.cluster();data=self._request('GET','/'+name,missing=True)
+        if data is None:return None
+        if set(data)!={name} or type(data[name]) is not dict or data[name].get('aliases')!={}:raise DropError('Index is ambiguous or has aliases')
+        observed=data[name].get('settings',{}).get('index',{}).get('uuid')
+        if not isinstance(observed,str) or not observed.strip() or observed in ('*','_na_'):raise DropError('Index UUID is not known')
+        if recorded is not None:
+            if observed!=recorded:raise DropError('Index UUID mismatch')
+            return observed
+        found=self._request('POST','/'+name+'/_search',body={'size':0,'track_total_hits':True,'query':{'match_all':{}}})
+        if (normalized_mapping(data[name].get('mappings')) not in [normalized_mapping(index_spec(v)['mappings']) for v in ('s1','s2')]
+                or found.get('hits',{}).get('total')!={'value':0,'relation':'eq'}):
+            raise DropError('Unrecorded index is not owned by the cancelled batch')
+        return observed
 
     def names(self,prefix):
         if not re.fullmatch(r'arp-dev-[0-9a-f]{24}-g',prefix):raise DropError('Unsafe index prefix')
@@ -83,12 +106,12 @@ class IndexOwner:
             raise DropError('Invalid index namespace result')
         return set(rows)
 
-    def delete(self,name,uuid):
-        if not self.inspect(name,uuid,missing=True):return
+    def delete(self,name,uuid,*,sealed=True):
+        if not self.inspect(name,uuid,missing=True,sealed=sealed):return
         # The exact name, current cluster, empty alias set and UUID were checked.
         result=self._request('DELETE','/'+name)
         if result.get('acknowledged') is not True:raise DropError('Index deletion not acknowledged')
-        if self.inspect(name,uuid,missing=True):raise DropError('Index deletion not confirmed')
+        if self.inspect(name,uuid,missing=True,sealed=sealed):raise DropError('Index deletion not confirmed')
 
 
 def _expected_schema(*, include_b1=False, include_b2=False, include_b3=False, include_maintenance=False, include_aux=False, b2_production=False, include_gate=True):
@@ -122,12 +145,33 @@ def _expected_schema(*, include_b1=False, include_b2=False, include_b3=False, in
 
 
 def _blockers(db,kb_id):
+    # An expired lease can never be used again, even if its owner was killed
+    # before closing it. If the clock moved backwards, trust no expiry.
+    now=time.time_ns()//1000
+    rolled_back=now<db.execute('SELECT last_seen FROM session_clock WHERE singleton=1').fetchone()[0]
     return {
-        'active_sessions':db.execute("SELECT count(*) FROM query_sessions WHERE kb_id=? AND state='active'",(kb_id,)).fetchone()[0],
+        'active_sessions':db.execute("SELECT count(*) FROM query_sessions WHERE kb_id=? AND state='active' AND (? OR expires_at>?)",(kb_id,int(rolled_back),now)).fetchone()[0],
         'unsettled_changesets':db.execute("SELECT count(*) FROM change_sets WHERE kb_id=? AND state NOT IN ('committed','conflict','cancelled','expired')",(kb_id,)).fetchone()[0],
-        'incomplete_publications':db.execute("SELECT count(*) FROM pending_publications WHERE kb_id=? AND stage NOT IN ('activated','conflict')",(kb_id,)).fetchone()[0],
+        'incomplete_publications':db.execute("""SELECT count(*) FROM pending_publications w JOIN change_sets c USING(kb_id,change_set_id)
+            WHERE w.kb_id=? AND w.stage NOT IN ('activated','conflict') AND c.state NOT IN ('cancelled','expired')""",(kb_id,)).fetchone()[0],
         'legacy_workflows':db.execute('SELECT count(*) FROM production_workflows WHERE kb_id=?',(kb_id,)).fetchone()[0],
     }
+
+
+def _blocked(kb_id,blockers,task):
+    """Refuse without closing admission: queries and updates keep working."""
+    hints=[]
+    if blockers['active_sessions']:hints.append('close the Web page or query session, or wait for it to expire')
+    if blockers['unsettled_changesets']:hints.append(f'if no import is running, run: kb_admin cancel --kb {kb_id}')
+    result={'status':'blocked','kb_id':kb_id,'blockers':blockers,'hints':hints}
+    if task is not None:result['task_id']=task['task_id']
+    return result
+
+
+def _registry_identity(db,kb_id):
+    objects,counts,receipts=scoped_registry_keys(db,kb_id)
+    return {'head':PublicationRepositories(db).get_head(kb_id).model_dump(mode='json'),'objects':objects,
+            'counts':counts,'session_operation_ids':receipts}
 
 
 def _registry(prep,kb_id,namespace,cluster_uuid):
@@ -139,9 +183,10 @@ def _registry(prep,kb_id,namespace,cluster_uuid):
         blockers=_blockers(db,kb_id)
         assets=[dict(r) for r in db.execute('SELECT * FROM assets WHERE kb_id=? ORDER BY asset_id',(kb_id,))]
         rows=db.execute('''SELECT g.generation_id,g.physical_index_name,p.publication_id,p.manifest_sha256,
-                  w.index_uuid,w.stage,v.environment,v.namespace,v.evidence_json
+                  w.index_uuid,w.stage,c.state AS batch_state,v.environment,v.namespace,v.evidence_json
              FROM index_generations g LEFT JOIN publications p ON (g.kb_id,g.generation_id)=(p.kb_id,p.generation_id)
              LEFT JOIN pending_publications w ON (p.kb_id,p.publication_id)=(w.kb_id,w.publication_id)
+             LEFT JOIN change_sets c ON (w.kb_id,w.change_set_id)=(c.kb_id,c.change_set_id)
              LEFT JOIN publication_validations v ON (p.kb_id,p.publication_id)=(v.kb_id,v.publication_id)
              WHERE g.kb_id=? ORDER BY g.physical_index_name''',(kb_id,)).fetchall()
         if db.execute('''SELECT 1 FROM index_definitions d WHERE d.kb_id=? AND NOT EXISTS
@@ -149,7 +194,13 @@ def _registry(prep,kb_id,namespace,cluster_uuid):
             raise DropError('Index definition without verified generation blocks disposal')
         generations=[]
         for row in rows:
-            if row['stage']!='activated' or row['environment']!='production' or row['namespace']!=namespace or not row['evidence_json']:
+            if row['stage'] not in (None,'activated','conflict') and row['batch_state'] in ('cancelled','expired'):
+                # Registered here, but its batch ended before activation: the index may be missing or unsealed.
+                if prep.pub._load(repo,kb_id,row['publication_id']).generation.physical_index_name!=row['physical_index_name']:
+                    raise DropError('Generation evidence differs')
+                generations.append({'name':row['physical_index_name'],'uuid':row['index_uuid'],'generation_id':row['generation_id'],'abandoned':True})
+                continue
+            if row['stage'] not in ('activated','conflict') or row['environment']!='production' or row['namespace']!=namespace or not row['evidence_json']:
                 raise DropError('Incomplete or unowned IndexGeneration blocks disposal')
             manifest=prep.pub._load(repo,kb_id,row['publication_id'])
             proof=ProductionIndexEvidence.model_validate_json(row['evidence_json'])
@@ -208,9 +259,12 @@ def preview(prep,kb_id,confirm,*,namespace,cluster_uuid,url,_transport=None,_moc
     try:
         by_prefix={}
         for row in info['generations']:
-            if not index.inspect(row['name'],row['uuid']):raise DropError('Index missing')
-            prefix=row['name'].rsplit('-g',1)[0]+'-g'
-            by_prefix.setdefault(prefix,set()).add(row['name'])
+            names=by_prefix.setdefault(row['name'].rsplit('-g',1)[0]+'-g',set())
+            if row.get('abandoned'):
+                row['uuid']=index.abandoned_uuid(row['name'],row['uuid'])
+                if row['uuid'] is None:continue
+            elif not index.inspect(row['name'],row['uuid']):raise DropError('Index missing')
+            names.add(row['name'])
         for prefix,names in by_prefix.items():
             if index.names(prefix)!=names:raise DropError('Unknown or missing index in KB namespace')
     finally:index.close()
@@ -332,9 +386,7 @@ def _delete_registry(prep,kb_id,task_id,plan,*,_mock_b=False):
         if task is None or task['state']!='planned' or digest(task['plan_json'].encode())!=task['plan_sha256'] or json.loads(task['plan_json'])!=plan:
             raise DropError('Drop plan identity differs')
         if any(_blockers(db,kb_id).values()):raise DropError('Active sessions or unsettled work block disposal')
-        repo=PublicationRepositories(db);head=repo.get_head(kb_id).model_dump(mode='json')
-        objects,counts,receipts=scoped_registry_keys(db,kb_id)
-        if head!=plan['head'] or objects!=plan['objects'] or counts!=plan['counts'] or receipts!=plan['session_operation_ids']:
+        if any(value!=plan[key] for key,value in _registry_identity(db,kb_id).items()):
             raise DropError('Registry changed after inventory')
         prefix=prep.store._kb(kb_id)+'/'
         if db.execute('SELECT 1 FROM assets WHERE kb_id!=? AND substr(storage_ref,1,?)=? LIMIT 1',(kb_id,len(prefix),prefix)).fetchone():
@@ -384,21 +436,28 @@ def execute(prep,kb_id,confirm,*,namespace,cluster_uuid,url,_transport=None,_fau
                 raise DropError('Mock B Drop receipt requires isolated HTTP MockTransport')
             db.commit()
             return {'status':'deleted','kb_id':kb_id,'task_id':receipt['task_id']}
-        task=gate.close(db,kb_id,namespace,cluster_uuid);task_id=task['task_id'];state=task['state']
-        blockers=_blockers(db,kb_id) if state!='registry_deleted' else {}
-        db.commit()
-    if any(blockers.values()):return {'status':'blocked','kb_id':kb_id,'task_id':task_id,'blockers':blockers}
-    if state=='blocked':
+        # Resume only a Drop that already closed this KB. A new one stays
+        # uncommitted here, so a refusal below leaves the KB fully usable.
+        task=db.execute("SELECT 1 FROM r2a8_drop_tasks WHERE kb_key=? AND state!='complete'",(kb_id,)).fetchone()
+        if task is not None:task=gate.close(db,kb_id,namespace,cluster_uuid)
+        blockers=_blockers(db,kb_id) if task is None or task['state']!='registry_deleted' else {}
+    if any(blockers.values()):return _blocked(kb_id,blockers,task)
+    if task is None or task['state']=='blocked':
         plan=preview(prep,kb_id,confirm,namespace=namespace,cluster_uuid=cluster_uuid,url=url,_transport=_transport,_mock_b=_mock_b)
-        if any(plan['blockers'].values()):return {'status':'blocked','kb_id':kb_id,'task_id':task_id,'blockers':plan['blockers']}
+        if any(plan['blockers'].values()):return _blocked(kb_id,plan['blockers'],task)
         raw=canonical(plan).decode('utf-8')
         with prep.pub.registry.connection() as db:
-            db.execute('BEGIN IMMEDIATE');gate.verify(db)
+            db.execute('BEGIN IMMEDIATE');gate.install(db)
             if any(_blockers(db,kb_id).values()):raise DropError('Work became active during inventory')
+            if any(value!=plan[key] for key,value in _registry_identity(db,kb_id).items()):
+                raise DropError('Registry changed during inventory; nothing was closed, run Drop again')
+            # Closing admission and saving the verified plan are one commit.
+            task_id=gate.close(db,kb_id,namespace,cluster_uuid)['task_id']
             changed=db.execute("UPDATE r2a8_drop_tasks SET plan_json=?,plan_sha256=?,state='planned' WHERE task_id=? AND state='blocked'",(raw,digest(raw.encode()),task_id))
             if changed.rowcount!=1:raise DropError('Drop task changed during inventory')
             db.commit()
         state='planned'
+    else:task_id,state=task['task_id'],task['state']
     with prep.pub.registry.connection() as db:
         task=db.execute('SELECT * FROM r2a8_drop_tasks WHERE task_id=?',(task_id,)).fetchone()
         if task is None or not task['plan_json'] or digest(task['plan_json'].encode())!=task['plan_sha256']:raise DropError('Drop plan checksum mismatch')
@@ -414,7 +473,8 @@ def execute(prep,kb_id,confirm,*,namespace,cluster_uuid,url,_transport=None,_fau
         index=IndexOwner(url,cluster_uuid,transport=_transport)
         try:
             for row in plan['generations']:
-                index.delete(row['name'],row['uuid'])
+                if row['uuid'] is None:continue
+                index.delete(row['name'],row['uuid'],sealed=not row.get('abandoned'))
                 if _fault:_fault('after_index_delete')
         finally:index.close()
         root=prep.store._safe(prep.store.root/prep.store._kb(kb_id))

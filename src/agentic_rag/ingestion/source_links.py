@@ -1,4 +1,4 @@
-"""Deterministic, network-free link candidates from immutable UTF-8 sources.
+"""Deterministic, network-free link candidates from immutable sources.
 
 Markdown support is deliberately limited to inline [label](destination) links;
 reference-style links, nested destination parentheses and raw HTML are deferred.
@@ -8,6 +8,9 @@ import unicodedata
 from html.parser import HTMLParser
 from urllib.parse import unquote, urlsplit
 
+from .c_text import TextExtractionError
+from .html_text import decode_html
+
 _MAX_LINKS = 10000
 _INLINE = re.compile(r'(?<!!)\[([^\]\n]*)\]\(\s*(<[^>\n]*>|[^\s()]+)(?:\s+["\'][^\n]*?["\'])?\s*\)')
 _FENCE = re.compile(r'^\s{0,3}(`{3,}|~{3,})')
@@ -16,7 +19,8 @@ _BAD_PERCENT = re.compile(r'%(?![0-9A-Fa-f]{2})')
 
 
 class _Anchors(HTMLParser):
-    _hidden = frozenset(('head', 'script', 'style', 'noscript', 'template'))
+    # Not 'head': its end tag is optional, and hiding it would drop the whole body.
+    _hidden = frozenset(('title', 'script', 'style', 'noscript', 'template'))
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -115,11 +119,12 @@ def extract(content, extension, source_locator):
     if (not isinstance(source_locator, str) or not source_locator or source_locator.startswith('/')
             or '\\' in source_locator or any(p in ('', '.', '..') for p in source_locator.split('/'))):
         raise ValueError('Invalid source locator')
-    try:
-        text = content.decode('utf-8-sig')
-    except UnicodeDecodeError as exc:
-        raise ValueError('Link source must be UTF-8') from exc
     extension = extension.lower().lstrip('.')
+    try:
+        # Read a page exactly as its visible text was read, including its charset.
+        text = decode_html(content) if extension == 'html' else content.decode('utf-8-sig')
+    except (UnicodeDecodeError, TextExtractionError) as exc:
+        raise ValueError('Link source cannot be decoded') from exc
     if extension == 'html':
         parser = _Anchors()
         parser.feed(text)

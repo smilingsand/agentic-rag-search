@@ -40,8 +40,19 @@ class LLMError(Exception):
         return dict(code=self.code, category=self.category, message=str(self),
                     retries=self.retries, http_status=self.http_status)
 
-    def __init__(self, code: str, *, retries: int = 0, http_status: int | None = None):
+    @property
+    def refused_before_completion(self):
+        """Rate limit, gateway failure or no connection: safe to send once more.
+
+        A timeout is excluded because the provider may already have billed it.
+        """
+        return self.http_status in {429, 502, 503} or self.unsent
+
+    def __init__(self, code: str, *, retries: int = 0, http_status: int | None = None,
+                 retry_after: float | None = None, unsent: bool = False):
         self.code = code if code in MESSAGES else 'RESPONSE_INVALID'
         self.retries = retries
         self.http_status = http_status
+        self.retry_after = retry_after
+        self.unsent = unsent
         super().__init__(MESSAGES[self.code])

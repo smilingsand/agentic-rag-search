@@ -1,5 +1,6 @@
 """B3 publication gate; callers must invoke it under their publication lock."""
 import json
+import time
 
 from agentic_rag.publication.manifest import canonical, digest
 from agentic_rag.registry import RegistryConflict
@@ -33,8 +34,22 @@ def require_relation_safe_pending(pub, repo, header):
     require_unverified_root_disabled(pub, repo._db, header['kb_id'], request.get('source_root_id'))
 
 
+def _require_abandoned_first_batches(db, kb_id, root_id):
+    """Nothing was ever published: only failed first imports of this root may exist."""
+    now = time.time_ns() // 1000
+    for batch in db.execute('SELECT state,expires_at_us,request_json FROM change_sets WHERE kb_id=?', (kb_id,)):
+        if json.loads(batch['request_json']).get('source_root_id') != root_id:
+            raise RegistryConflict('Root-bound KB holds changes outside its source root; use a new KB')
+        if batch['state'] in ('open', 'frozen') and batch['expires_at_us'] > now:
+            raise RegistryConflict('The first import is unfinished; if no import is running, '
+                                   'run kb_admin cancel for this KB')
+        if batch['state'] not in ('open', 'frozen', 'cancelled', 'expired'):
+            raise RegistryConflict('Root-bound KB without a v2 HEAD requires manual recovery')
+
+
 def choose_production_relations(pub, kb_id, source_root):
-    """Choose v2 only for a fresh rooted KB or an already rooted v2 HEAD.
+    """Choose v2 only for a fresh rooted KB, a retry of its failed first import,
+    or an already rooted v2 HEAD.
 
     Existing v1 Root KBs require an explicit separately verified migration.
     This decision does not authorize publishing: Pending revalidates the
@@ -64,7 +79,10 @@ def choose_production_relations(pub, kb_id, source_root):
                 raise RegistryConflict('Only a fresh KB may establish production v2 root ownership')
             return True
         if head.active_publication_id is None:
-            raise RegistryConflict('Root-bound KB without a v2 HEAD requires manual recovery')
+            _require_abandoned_first_batches(db, kb_id, row['root_id'])
+            if source_root is None:
+                raise RegistryConflict('This KB is bound to a source root; use insert with --source-root')
+            return True  # registration still requires exactly the bound directory
         manifest = pub._load(repo, kb_id, head.active_publication_id, verify_files=False)
         if not isinstance(manifest, PublicationManifestV2) or manifest.source_root_id != row['root_id']:
             raise RegistryConflict('Legacy v1 root requires a separately verified migration')

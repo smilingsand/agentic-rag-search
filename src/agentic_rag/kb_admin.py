@@ -333,7 +333,8 @@ def _main(argv=None, *, pending_workflow_factory=None, bound_instance=False, _pu
             return 0
         if (not args.offline_test and not args.production_pending and not args.production_prepare_only
                 and pending_workflow_factory is None and args.storage_root is None
-                and args.action in ('new','insert','update','delete','query','list','status','compact','drop')):
+                and (args.action in ('new','insert','update','delete','query','list','status','compact','drop')
+                     or (args.action == 'cancel' and _public_args is not None))):
             if (any((args.namespace,args.cluster_uuid,args.opensearch_url,args.enable_production_bootstrap,
                      args.enable_production_indexing,args.workflow,args.from_stage,args.until,
                      args.type,args.batch_file,args.change_set,args.prepare_drop,
@@ -344,7 +345,7 @@ def _main(argv=None, *, pending_workflow_factory=None, bound_instance=False, _pu
                     or (args.action not in ('compact','drop','delete') and args.dry_run)
                     or (args.action == 'drop' and (args.confirm != args.kb or args.file or args.name or args.text))
                     or (args.action != 'drop' and args.confirm)
-                    or (args.action in ('new','list','status') and (args.file or args.name or args.text))
+                    or (args.action in ('new','list','status','cancel') and (args.file or args.name or args.text))
                     or (args.action in ('insert','update') and (not args.file or args.name or args.text))
                     or (args.action == 'delete' and (not args.doc_name or args.text))
                     or (args.action == 'query' and (not args.text or args.file or args.name))):
@@ -821,7 +822,8 @@ def _legacy_main(argv=None, *, pending_workflow_factory=None):
 def _public_parser():
     parser = argparse.ArgumentParser(description='KB administration', allow_abbrev=False)
     parser.add_argument('action', choices=('new', 'insert', 'update', 'delete', 'rename', 'list',
-                                            'list-docs', 'status', 'query', 'compact', 'drop'))
+                                            'list-docs', 'status', 'query', 'compact', 'drop', 'cancel'),
+                        help='cancel releases the file names held by an interrupted, unpublished change')
     parser.add_argument('--kb', help='KB ID; required for every action except list')
     parser.add_argument('--kb_name', '--kb-name', help='Display name for new/rename/compact, or exact name for an existing KB')
     parser.add_argument('--source-kb', help='Source KB for compact; --kb is the new target KB')

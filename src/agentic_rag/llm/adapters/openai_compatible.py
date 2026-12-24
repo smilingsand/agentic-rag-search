@@ -16,6 +16,13 @@ from ..chat import ChatRequest, ChatResponse, ChatTokenUsage, ToolCall, parse_ar
 from ..debug_trace import trace_for_run, observe
 
 
+
+def _retry_after(response):
+    """Seconds form only; a date or malformed value is ignored."""
+    value = response.headers.get('retry-after', '').strip()
+    return float(value) if value.isascii() and value.isdigit() and len(value) <= 6 else None
+
+
 class OpenAICompatibleClient:
     def __init__(self, config: LLMConfig, *, transport: httpx.BaseTransport | None = None,
                  sleep: Callable[[float], None] = time.sleep):
@@ -112,12 +119,11 @@ class OpenAICompatibleClient:
             request = ChatRequest.model_validate(request.model_dump())
         except (ValueError, AttributeError):
             raise LLMError('REQUEST_INVALID') from None
-        if request.response_format is not None and self._api.provider not in {'deepseek', 'openai'}:
-            raise LLMError('RESPONSE_FORMAT_UNSUPPORTED')
         body = dict(model=self._api.model, messages=[m.wire() for m in request.messages])
         if request.response_format is not None:
             body['response_format'] = dict(type=request.response_format)
-        if self._api.provider == 'deepseek':
+        # Its tool rounds fail with thinking on, whatever label the user chose.
+        if self._api.provider.casefold() == 'deepseek' or httpx.URL(self._api.base_url).host == 'api.deepseek.com':
             body['thinking'] = {'type': 'disabled'}
         if request.tools:
             body['tools'] = [t.wire() for t in request.tools]
@@ -198,16 +204,17 @@ class OpenAICompatibleClient:
             except httpx.TimeoutException:
                 self._capture('diagnostic', transport_status='TIMEOUT', response_status='NOT_RECEIVED')
                 failure = LLMError('TIMEOUT', retries=attempt)
-            except httpx.TransportError:
+            except httpx.TransportError as exc:
                 self._capture('diagnostic', transport_status='NETWORK_ERROR', response_status='NOT_RECEIVED')
-                failure = LLMError('NETWORK_ERROR', retries=attempt)
+                failure = LLMError('NETWORK_ERROR', retries=attempt, unsent=isinstance(exc, httpx.ConnectError))
             else:
                 self._last_wire_parameters.set(dict(response_format=body.get('response_format'),
                                                     http_status=response.status_code))
                 self._capture('response', response, time.monotonic() - started)
                 self._capture('diagnostic', http_status=response.status_code, transport_status='RECEIVED')
                 if response.status_code == 429 or 500 <= response.status_code <= 599:
-                    failure = LLMError('HTTP_ERROR', retries=attempt, http_status=response.status_code)
+                    failure = LLMError('HTTP_ERROR', retries=attempt, http_status=response.status_code,
+                                       retry_after=_retry_after(response))
                 elif not 200 <= response.status_code < 300:
                     raise LLMError('HTTP_ERROR', retries=attempt, http_status=response.status_code)
                 else:

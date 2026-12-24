@@ -9,7 +9,7 @@ _PUBLIC_DISPATCH = kb_admin._main
 _LEGACY_MAIN = kb_admin._legacy_main
 
 OLD_ACTIONS = (
-    'init', 'batch', 'inspect', 'cancel', 'b3-status', 'b3-plan',
+    'init', 'batch', 'inspect', 'b3-status', 'b3-plan',
     'b3-maintenance-begin', 'b3-maintenance-status', 'b3-maintenance-end',
     'b3-maintenance-rehearse', 'b3-maintenance-recover',
 )

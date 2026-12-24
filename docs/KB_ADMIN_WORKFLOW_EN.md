@@ -113,6 +113,8 @@ Record the current Publication ID. The example changes the weekday closing time 
 
 Recheck `status` and `list-docs`. The update should preserve the document count. Open a new Session, search for `服务时间` (service hours), and read the actual hours and conditions. Record both Publication IDs and the text if useful. An older Session or a search candidate alone is insufficient to verify the update. After a normal HEAD switch, a valid older Session can keep reading the pinned version while its resources still pass checks. [Reopen a Session](User_Manual_EN.md#sessions)
 
+After the program upgrade, HTML and DOCX extraction keeps headings and tables better, but only for files that are parsed again. When you need it, run `update` once more with the original file, even if its content is unchanged, or build a new KB with [Compact](CLI_Command_Reference_EN.md#compact-与-full-drop). A KB published after the upgrade can no longer be queried with the earlier program version.
+
 <a id="删除某些文档"></a>
 ## Delete selected documents
 
@@ -184,7 +186,7 @@ Review the ID, cluster UUID, namespace, manifests, Generations, and all `blocker
 | Result | What to do |
 | --- | --- |
 | `deleted` | Keep the `task_id`. Confirm removal and verify that other KBs in the environment remain searchable |
-| `blocked` | Keep the `task_id` and `blockers`. A disposal attempt may have closed admission. Check maintenance state and the reason |
+| `blocked` | Read `blockers` and `hints`. A new Drop does not close the KB, so queries and updates keep working. Close the Session or run `cancel`, then repeat the same command. If a `task_id` is returned, an earlier Drop already closed admission. Clear the blockers and repeat the command to continue |
 | `partial` | Registry cleanup may be committed while index or file disposal remains unfinished. Keep the exact ID, binding, receipt, and error details |
 | Argument or verification error | Check stderr and the target state. If you are unsure whether disposal started, preserve the binding and resources |
 
@@ -195,7 +197,15 @@ Prune Review is currently a read-only review of historical cleanup for an indivi
 <a id="恢复决策"></a>
 ## After a failed publication
 
-A failed candidate does not advance HEAD. A concurrent successful operation may already have switched it. Check actual `status`, membership, and text returned by a Session. If the first publication failed and none succeeded, the empty KB still has no current Publication. Record the exit code, KB ID, baseline and current Publications, ChangeSet or task ID, and failure stage. Inspect remaining prepared items, candidate assets, or indexes before deciding what to do.
+A failed candidate does not advance HEAD. A concurrent successful operation may already have switched it. Check actual `status`, membership, and text returned by a Session. If the first publication failed and none succeeded, the empty KB still has no current Publication. Record the exit code, KB ID, baseline and current Publications, ChangeSet or task ID, and failure stage.
+
+If one file in a batch fails, nothing in the batch is published. `released=true` in the result means the file names are free again: use `items` to fix or leave out the failing file, then submit the batch again. If the window was closed or power was lost, the program could not release them. Make sure no import is running, then run:
+
+```powershell
+& $python -B -m agentic_rag.kb_admin cancel --kb KB_C_SAMPLE
+```
+
+A failed batch can leave candidate assets or indexes. Queries never use them, and a Full Drop removes them after checking ownership.
 
 If admission, source root, or cluster identity is unclear, investigate before retrying. An older Publication can still serve queries while its resources, state, and lease pass validation. Locate the failure layer before submitting another change or contacting a maintainer. [Troubleshooting](KB_TOOL_DIAGNOSTIC_EN.md)
 

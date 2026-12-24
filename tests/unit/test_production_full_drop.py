@@ -51,8 +51,8 @@ def test_full_drop_and_retry(production, http_state):
         app = QueryApplication.open(service, kb_id='demo', ttl_seconds=600)
         blocked = execute(prep, 'demo', 'demo', **kwargs)
         assert blocked['status'] == 'blocked' and blocked['blockers']['active_sessions'] == 1
-        with pytest.raises(Exception, match='admission is closed'):
-            QueryApplication.open(service, kb_id='demo', ttl_seconds=600)
+        # A blocked Drop closes nothing: the KB can still be queried.
+        QueryApplication.open(service, kb_id='demo', ttl_seconds=600).close()
         app.close()
         def fault(stage):
             if stage == 'after_registry_commit':
@@ -106,7 +106,7 @@ def test_default_cli_drop_preserves_compacted_kb(default_cli):
         migrations.check_current(db)
 
 
-def test_unsettled_batch_blocks_and_closes_admission(production, http_state):
+def test_unsettled_batch_blocks_drop_but_keeps_the_kb_writable(production, http_state):
     from agentic_rag.publication.manifest import digest
     parent, marker, pub, prep = production
     state, transport = http_state
@@ -122,8 +122,7 @@ def test_unsettled_batch_blocks_and_closes_admission(production, http_state):
         assert result['status'] == 'blocked' and result['blockers']['unsettled_changesets'] == 1
         assert pub.get_head('demo') == before
         assert not any(method == 'DELETE' for method, _ in state['requests'])
-        with pytest.raises(Exception, match='admission is closed'):
-            prep.pending.register('demo', expected_head=before, changes=[dict(action='insert', name='new.md', source_sha256=digest(b'# new'), processing_profile='markdown')])
+        assert prep.pending.register('demo', expected_head=before, changes=[dict(action='insert', name='new.md', source_sha256=digest(b'# new'), processing_profile='markdown')])
     finally:
         backend.close()
 

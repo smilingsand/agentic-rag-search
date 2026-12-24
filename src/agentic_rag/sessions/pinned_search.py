@@ -3,6 +3,7 @@ import math
 from agentic_rag.query_timing import stage, count
 
 from agentic_rag.domain.contracts import KBScopeViolation
+from agentic_rag.indexing.generation_documents import text_query
 from agentic_rag.indexing.generation_http import M3AOpenSearch
 from agentic_rag.indexing.verified_opensearch import VerifiedOpenSearchBackend
 from agentic_rag.publication.manifest import canonical, digest
@@ -44,7 +45,7 @@ def search_units(sessions, *, kb_id, session_id, token, query, top_k=5):
         count('backend_search_calls')
         with stage('backend_search_ms'):
             response = client.search_page(backend.index_uuid, {'size': top_k, 'track_total_hits': True,
-                'query': {'match': {'text': query}}, '_source': ['kb_id', 'publication_id',
+                'query': text_query(query, manifest.definition.schema_version), '_source': ['kb_id', 'publication_id',
                 'generation_id', 'document_id', 'version_id', 'revision_id', 'unit_id', 'asset_sha256']})
     finally:
         client.close()

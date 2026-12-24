@@ -6,6 +6,7 @@ from agentic_rag.kb_lifecycle import create_kb
 from agentic_rag.publication.manifest_v2 import PublicationManifestV2, relation_signature
 from agentic_rag.publication.pending_workflow import PendingPublicationWorkflow
 from agentic_rag.registry import version_roots
+from agentic_rag.pending_cli_workflow import release_failed
 from agentic_rag.registry.pending import current_snapshot
 
 
@@ -61,4 +62,10 @@ def compact_verified(w, source_kb, target_kb, *, head, manifest, source_root, ta
         result.update(status=receipt.status, stage='published' if receipt.status == 'activated' else 'conflict')
     except Exception as exc:
         result['error'] = f'{type(exc).__name__}: {exc}'
+    finally:  # also when interrupted with Ctrl+C
+        if result['status'] == 'failed' and 'change_set_id' in result:
+            try:
+                result['released'] = release_failed(workflow.prep.pending, target_kb, result['change_set_id'])
+            except Exception as exc:
+                result.update(released=False, release_error=f'{type(exc).__name__}: {exc}')
     return result

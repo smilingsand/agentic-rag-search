@@ -3,6 +3,13 @@ from agentic_rag.debug_run import diagnostic_run
 from threading import Lock
 
 
+# The request was refused before or without touching the evidence: the fixed
+# Session stays valid, so the user can correct the input and continue.
+INPUT_ERRORS={'INVALID_SEARCH_QUERY','INVALID_TOP_K','INVALID_READ_REQUEST','INVALID_FIND_REQUEST',
+              'INVALID_DOCUMENT_POSITION','READ_OUTPUT_LIMIT_EXCEEDED','FIND_OUTPUT_LIMIT_EXCEEDED',
+              'DOCUMENT_TOO_LARGE'}
+
+
 class BusyError(Exception):
     pass
 
@@ -41,19 +48,32 @@ class WebQueryService:
     @classmethod
     def from_config(cls,path=None):
         """Load explicit catalog or discover published KBs from the bound Registry."""
-        from agentic_rag.kb_catalog import load_catalog
+        from agentic_rag.kb_catalog import CatalogError,load_catalog
         try:
             service=cls(load_catalog(path))
             if path is None:service._catalog_loader=load_catalog
+            return service
+        except CatalogError as exc:
+            service=cls()
+            # A locked Registry is retried on the next request, still starting empty.
+            if path is None and exc.code=='CATALOG_BUSY':service._catalog_loader=load_catalog
             return service
         except Exception:
             # Fail closed: never fall back to a legacy KB or a different catalog.
             return cls()
 
+    def _refresh_catalog(self):
+        if self._catalog_loader is None:return
+        from agentic_rag.kb_catalog import CatalogError
+        try:self.catalog=self._catalog_loader()
+        except CatalogError as exc:
+            # A short write lock says nothing about identity: keep the last verified
+            # list. Opening a KB still performs its own complete checks.
+            if exc.code!='CATALOG_BUSY':self.catalog={}
+        except Exception:self.catalog={}
+
     def knowledge_bases(self):
-        if self._catalog_loader is not None:
-            try:self.catalog=self._catalog_loader()
-            except Exception:self.catalog={}
+        self._refresh_catalog()
         return [dict(kb_id=kb,name=row['name']) for kb,row in self.catalog.items()]
 
     @staticmethod
@@ -99,7 +119,7 @@ class WebQueryService:
         if snap.state!='active':
             self._clear(state)
             raise QueryWebError('SESSION_EXPIRED',410)
-        return dict(kb_id=snap.kb_id,name=self.catalog[snap.kb_id]['name'],
+        return dict(kb_id=snap.kb_id,name=state['name'],
                     view_id=state['view_id'],state=snap.state,expires_at=snap.expires_at)
 
     @staticmethod
@@ -114,9 +134,7 @@ class WebQueryService:
         if not self.gate.acquire(blocking=False):raise BusyError
         state=None
         try:
-            if action in ('ask','select') and self._catalog_loader is not None:
-                try:self.catalog=self._catalog_loader()
-                except Exception:self.catalog={}
+            if action in ('ask','select'):self._refresh_catalog()
             owner,state=self._owner(owner)
             if action=='ask':
                 result=self._ask(payload['kb_id'],payload['question'],payload.get('answer_mode','user'))
@@ -124,6 +142,7 @@ class WebQueryService:
                 self._close(state)  # invalidate references before any new admission
                 kb=payload['kb_id']
                 if kb not in self.catalog:raise QueryWebError('KB_NOT_AVAILABLE',404)
+                state['name']=self.catalog[kb]['name']
                 state['app']=self._factory(kb)
                 if state['app'].status().kb_id!=kb:
                     self._close(state)
@@ -150,16 +169,19 @@ class WebQueryService:
             code=getattr(exc,'code',None)
             expired=False
             if state is not None and state.get('app') is not None:
-                try:expired=state['app'].status().state!='active'
+                try:
+                    expired=state['app'].status().state!='active'
+                    if not expired and code in INPUT_ERRORS:
+                        error=QueryWebError(code,422)
+                        error.owner=owner
+                        raise error from None
+                except QueryWebError:raise
                 except Exception:pass
                 try:self._close(state)
                 except QueryWebError as close_error:
                     close_error.owner=owner
                     raise
-            allowed={'INVALID_SEARCH_QUERY','INVALID_TOP_K','INVALID_READ_REQUEST','INVALID_FIND_REQUEST',
-                     'INVALID_DOCUMENT_POSITION','READ_OUTPUT_LIMIT_EXCEEDED','FIND_OUTPUT_LIMIT_EXCEEDED',
-                     'DOCUMENT_TOO_LARGE'}
-            error=QueryWebError('SESSION_EXPIRED' if expired else code if code in allowed else 'QUERY_UNAVAILABLE',
+            error=QueryWebError('SESSION_EXPIRED' if expired else code if code in INPUT_ERRORS else 'QUERY_UNAVAILABLE',
                                 410 if expired else 503)
             error.owner=owner
             raise error from None

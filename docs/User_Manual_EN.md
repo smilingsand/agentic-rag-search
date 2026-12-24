@@ -63,7 +63,9 @@ Selecting a candidate reads the first page. The web app requests 20 lines at a t
 
 Find matches literal text. `17:00` and `下午五点` (five in the afternoon) may mean the same thing, but Find does not substitute one for the other. Use Search to locate a document, Find to check the wording, and the surrounding lines to establish the conditions. The interface and Ask tools currently do not follow links in the material. Search for the target document using different keywords.
 
-“Source text” here means text extracted from published assets. Line numbers in the UI and citations belong to this Markdown text. Check the original file separately for PDF page numbers, tables, or layout.
+“Source text” here means text extracted from published assets. Line numbers in the UI and citations belong to this Markdown text. Cells in one row of an HTML or DOCX table are separated by ` | `. Check the original file separately for PDF page numbers, tables, or layout.
+
+If an input is invalid, for example an empty term, a term with a line break, or a line that does not exist, the page only shows the reason. The Session, candidates, and text stay in place, so you can correct the input and continue.
 
 <a id="sessions"></a>
 ## 3. Close, switch, or resume a query
@@ -82,7 +84,7 @@ A Basic Query web Session defaults to 3,600 seconds. After a normal publication 
 <a id="read-answers"></a>
 ## 4. Ask a question and check the answer
 
-After enabling the model, choose a KB and an `Answer mode` in Web, enter a question, and select “发送 ↗” (Send). Enter sends the question and Shift+Enter inserts a newline. The input is limited to 4,000 characters. Each question is handled independently. Include the subject, scope, and conditions to compare. “Does the support policy say services are available on Saturdays?” gives the system more context than “What about Saturday?”
+After enabling the model, choose a KB and an `Answer mode` in Web, enter a question, and select “发送 ↗” (Send). Enter sends the question and Shift+Enter inserts a newline. The input is limited to 4,000 characters. Elapsed time is shown while you wait. Each question is handled independently. Include the subject, scope, and conditions to compare. “Does the support policy say services are available on Saturdays?” gives the system more context than “What about Saturday?”
 
 ### Two practice questions
 
@@ -119,7 +121,7 @@ In both runs, `C1` points to lines 1–3 of `service_hours.md` and coverage was 
 
 ### Verify citations
 
-The answer shows citation IDs, titles, and line ranges. Note the citation, such as `[C1]` for lines 1–3 of `service_hours.md`. Open the file or find the quoted words with Basic Query, then check the conditions and context. If an update has just been published, a current search may open a newer version. Record the answer time and citations and ask an administrator to verify the earlier statement when necessary.
+The answer shows citation IDs, titles, and line ranges. Select a citation such as `[C1]` in the answer to expand the passage that was actually read for it. Long passages are shown as excerpts. For the full context, open the file or find the quoted words with Basic Query, then check the conditions. If an update has just been published, a current search may open a newer version. Record the answer time and citations and ask an administrator to verify the earlier statement when necessary.
 
 The program checks that citations correspond to material it consulted. Before acting on an answer, confirm that the material is current and that the conditions and exceptions apply. The configured model service may receive the question, passages, and research content and may charge for the request.
 

@@ -67,7 +67,7 @@ Use `version: a5.2-v1` at the top level and put the settings under `agent`. Unkn
 | Field under `agent` | Template / if omitted | Limit |
 | --- | --- | --- |
 | `max_llm_rounds` | 10 / 10 | Model research rounds, 1–100 |
-| `max_llm_attempts` | 12 / 12 | Model requests during research, 1–1000 |
+| `max_llm_attempts` | 12 / 12 | Model requests during research, 1–1000. A retry after rate limiting or a connection failure counts too |
 | `max_tool_calls` | 16 / 16 | Tool calls in research, 0–1000 |
 | `max_wall_time_seconds` | 600 / 120 | Elapsed research time, greater than 0 and at most 3600 seconds |
 | `max_context_chars` | 64000 / 120000 | Research message context sent to the model, 1024–2000000 characters |

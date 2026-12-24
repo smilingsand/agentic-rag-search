@@ -288,19 +288,17 @@ def test_local_path_retry_rechecks_junction_guard(tmp_path_factory, monkeypatch)
     from pathlib import Path
     from agentic_rag.config import ConfigurationError, checked_local_path
     root = tmp_path_factory.mktemp('t')
+    import _winapi
     target = root / 'new'
+    outside = tmp_path_factory.mktemp('o')
     original_resolve = Path.resolve
-    original_junction = Path.is_junction
     calls = []
     def racing_resolve(path, *args, **kwargs):
         if path == target and not calls:
             calls.append(True)
-            target.mkdir()
-            return root.parent / 'outside'
+            _winapi.CreateJunction(str(outside), str(target))
+            return outside
         return original_resolve(path, *args, **kwargs)
-    def racing_junction(path):
-        return bool(path == target and calls) or original_junction(path)
     monkeypatch.setattr(Path, 'resolve', racing_resolve)
-    monkeypatch.setattr(Path, 'is_junction', racing_junction)
     with pytest.raises(ConfigurationError, match='links'):
         checked_local_path(root, target)

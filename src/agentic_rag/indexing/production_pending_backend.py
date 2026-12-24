@@ -54,14 +54,15 @@ class ProductionPendingBackend:
 
     def _check_target(self, target):
         check_scope(self.service, self.namespace, self.cluster_uuid)
-        manifest = self.service.get_manifest(target.kb_id, target.publication_id)
+        # Contents are hashed by the adapter whenever it loads, writes or compares them.
+        manifest = self.service._get_manifest_graph(target.kb_id, target.publication_id)
         if target != self.target(manifest, self.namespace):
             raise ValueError('Production target differs from frozen manifest')
         return manifest
 
     def create(self, target, mapping):
         manifest = self._check_target(target)
-        if mapping != index_spec() or target.physical_index_name in self.clients:
+        if mapping != index_spec(manifest.definition.schema_version) or target.physical_index_name in self.clients:
             raise ValueError('Invalid mapping or repeated index creation')
         client = M3AOpenSearch(service=self.service, kb_id=target.kb_id,
             publication_id=target.publication_id, generation_id=target.generation_id,
@@ -97,9 +98,7 @@ class ProductionPendingBackend:
 
     def write(self, target, uuid, documents):
         client = self._client(target)
-        keys = sorted(documents)
-        for start in range(0, len(keys), 500):
-            client.bulk_create(uuid, {k:documents[k] for k in keys[start:start+500]})
+        client.write_all(uuid, documents)
         client.refresh(uuid)
 
     def seal(self, target, uuid):

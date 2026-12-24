@@ -57,8 +57,8 @@ def handler(req):
     if suffix=='_search':
         docs=data['docs'];rows=[{'_index':name,'_id':k,'_source':v} for k,v in docs.items()]
         query=json.loads(req.content).get('query',{})
-        if 'match' in query:
-            term=query['match']['text'].lower();rows=[{**r,'_score':1.0} for r in rows if term in r['_source']['text'].lower()]
+        if 'match' in query or 'multi_match' in query:
+            term=(query['multi_match']['query'] if 'multi_match' in query else query['match']['text']).lower();rows=[{**r,'_score':1.0} for r in rows if term in r['_source']['text'].lower()]
         return httpx.Response(200,json={'timed_out':False,'_shards':{'failed':0},'hits':{'total':{'value':len(rows),'relation':'eq'},'hits':rows}})
     return httpx.Response(500,json={'error':'unexpected route'})
 original=httpx.Client

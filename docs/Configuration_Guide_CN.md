@@ -110,11 +110,11 @@ capture_validation_errors = false
 | --- | --- | --- |
 | `enabled` | 模板和默认值均为 `false`，只接受真正的布尔值 `true` 或 `false` | 控制是否允许调用模型 |
 | `mode` / `adapter` | 模板未列出。程序固定使用 `api` 和 `openai_compatible` | 正式问答由 `DeepSeekAdapter` 将请求交给兼容 OpenAI Chat Completions 的客户端，适配器名称不限制供应商 |
-| `api.provider` / `api.model` | 模板为 `deepseek` / `deepseek-flash`。两项均须为 1–200 字符的非空文本，允许字母、数字、`_`、`.`、`/`、`:`、空格和连字符。含 `REPLACE` 的模型占位值会被拒绝，不区分大小写 | `provider` 仅是服务标签，不会据此选择认证方式、地址或供应商。`model` 是发给服务的模型名 |
+| `api.provider` / `api.model` | 模板为 `deepseek` / `deepseek-flash`。两项均须为 1–200 字符的非空文本，允许字母、数字、`_`、`.`、`/`、`:`、空格和连字符。含 `REPLACE` 的模型占位值会被拒绝，不区分大小写 | `provider` 仅是服务标签，可填任意兼容服务的名字，不会据此选择认证方式、地址或供应商；标签为 `deepseek`（不区分大小写）或地址是 DeepSeek 官方域名时，请求里会附加该服务专用的 `thinking` 关闭参数；经其他网关使用 DeepSeek 模型时，如多轮查阅报错，可把标签写成 `deepseek`。`model` 是发给服务的模型名 |
 | `api.base_url` | 模板为 `https://api.deepseek.com`。须提供 HTTPS 地址，或使用本机回环 HTTP。不能在 URL 中加认证信息、查询参数或 `#` 片段。端口不能为 0 | 客户端保留已配置的 API 路径前缀，再追加 `/chat/completions`。浏览器请求不能更换地址或提供密钥 |
 | `api.api_key` | TOML 禁止此字段，使用 `LLM_API_KEY` | 密钥单独传递 |
 | `api.timeout_seconds` | 模板未列出，默认 60 秒。须为大于 0 且不超过 600 的数值 | 单次模型 API 请求的时间上限。一次调用可使用更短时限，整个研究另有总时间限制 |
-| `api.max_retries` / `api.allow_unauthenticated` | 模板未列出，固定为 `0` / `false` | 客户端不自动重试，并要求提供密钥 |
+| `api.max_retries` / `api.allow_unauthenticated` | 模板未列出，固定为 `0` / `false` | 客户端自身不自动重试，并要求提供密钥。研究过程另对 429、502、503 和连接失败最多重试一次，计入 `max_llm_attempts` |
 | `api.max_tokens_parameter` | 模板未列出，默认 `max_tokens`，也可填 `max_completion_tokens` | 决定请求用哪个字段名来限制模型的最大输出长度 |
 
 TOML 会拒绝未识别的字段。缺少模型配置文件或配置不合法时，Ask 会给出相应的失败提示。

@@ -1,8 +1,10 @@
 """Central configuration. Loading settings performs no service or file writes."""
 
 from dataclasses import dataclass, field
+import errno
 import os
 from pathlib import Path
+import stat
 from urllib.parse import urlsplit
 
 from dotenv import dotenv_values
@@ -27,30 +29,60 @@ class Settings:
     opensearch_request_timeout: int = 30
 
 
-def checked_local_path(root: Path, candidate: Path) -> Path:
-    """Reject escapes and existing links before using a project-local path."""
+def lstat_or_none(path):
+    """One lstat, without following links; None when nothing exists there."""
+    try:
+        return os.lstat(path)
+    except ValueError:
+        return None
+    except OSError as exc:  # the same conditions Path.exists() treats as missing
+        if (exc.errno in (errno.ENOENT, errno.ENOTDIR, errno.EBADF, errno.ELOOP)
+                or getattr(exc, 'winerror', None) in (21, 123, 1921)):
+            return None
+        raise
+
+
+_resolved_roots = {}
+
+
+def checked_local_path(root: Path, candidate: Path, within: Path | None = None) -> Path:
+    """Reject escapes and existing links before using a project-local path.
+
+    ``within`` additionally confines the candidate to a directory below root.
+    Every component down from root is checked for links, so that needs no
+    second walk.
+    """
     root = root.absolute()
     candidate = candidate if candidate.is_absolute() else root / candidate
     if '..' in candidate.parts or not candidate.is_relative_to(root):
         raise ConfigurationError('Project path must remain inside the project root')
-    parts = (root, *(root.joinpath(*candidate.relative_to(root).parts[:i])
-                     for i in range(1, len(candidate.relative_to(root).parts) + 1)))
+    if within is not None and not (candidate.is_relative_to(within) and within.is_relative_to(root)):
+        raise ConfigurationError('Project path must remain inside its data root')
+    parts = [str(root)]
+    for name in candidate.relative_to(root).parts:
+        parts.append(os.path.join(parts[-1], name))
     # A concurrent mkdir can change Windows' non-strict resolution of missing
     # components. Retry only if a previously missing component became present;
     # repeat every link, reparse and resolved-containment check from the start.
     for attempt in range(2):
         missing = []
         for part in parts:
-            if part.is_symlink() or (hasattr(part, 'is_junction') and part.is_junction()):
-                raise ConfigurationError('Project path cannot contain links')
-            if part.exists():
-                if getattr(part.lstat(), 'st_file_attributes', 0) & 0x400:
-                    raise ConfigurationError('Project path cannot contain reparse points')
-            else:
+            info = lstat_or_none(part)
+            if info is None:
                 missing.append(part)
-        if candidate.resolve().is_relative_to(root.resolve()):
+            elif (stat.S_ISLNK(info.st_mode)
+                    or getattr(info, 'st_reparse_tag', 0) == getattr(stat, 'IO_REPARSE_TAG_MOUNT_POINT', -1)):
+                raise ConfigurationError('Project path cannot contain links')
+            elif getattr(info, 'st_file_attributes', 0) & 0x400:
+                raise ConfigurationError('Project path cannot contain reparse points')
+        # A remembered root can only make this comparison stricter: if an
+        # ancestor was redirected since, the candidate now resolves elsewhere.
+        resolved_root = _resolved_roots.get(parts[0]) or root.resolve()
+        if candidate.resolve().is_relative_to(resolved_root):
+            if parts[0] not in missing:
+                _resolved_roots[parts[0]] = resolved_root
             return candidate
-        if attempt == 0 and any(part.exists() for part in missing):
+        if attempt == 0 and any(lstat_or_none(part) is not None for part in missing):
             continue
         raise ConfigurationError('Project path must remain inside the project root')
     return candidate

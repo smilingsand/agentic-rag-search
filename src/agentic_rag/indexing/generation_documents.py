@@ -3,6 +3,8 @@
 The caller must obtain a verified M2 manifest. This module deliberately does
 not open an HTTP connection or assert production readiness.
 """
+import json
+
 from agentic_rag.publication.manifest import PublicationManifest, canonical, digest
 from agentic_rag.publication.service import PublicationService, physical_index_name
 
@@ -11,7 +13,27 @@ class IndexMaterializationError(ValueError):
     pass
 
 
-def index_spec():
+MAX_BULK_BYTES = 5 * 1024 * 1024
+MAX_BULK_DOCUMENTS = 500
+
+
+def require_indexable(text):
+    """Reject a document that could never fit one bulk request, before indexing starts."""
+    # 4 KiB covers the action line and the fixed-length identity fields.
+    if len(json.dumps(text, ensure_ascii=False).encode('utf-8')) > MAX_BULK_BYTES - 4096:
+        raise IndexMaterializationError('Parsed text exceeds the 5 MiB index limit per document; split the source file')
+
+
+# s2 adds Chinese/Japanese/Korean word pairs beside the unchanged ``text`` field.
+# Published s1 indexes keep their mapping and query; the next publication of a
+# KB always builds a complete new index and therefore moves it to s2.
+INDEX_SCHEMA = 's2'
+
+
+def index_spec(schema_version=INDEX_SCHEMA):
+    text = {'type': 'text', 'analyzer': 'standard', 'similarity': 'BM25'}
+    if schema_version == 's2':
+        text['fields'] = {'cjk': {'type': 'text', 'analyzer': 'cjk', 'similarity': 'BM25'}}
     return {
         'settings': {'number_of_shards': 1, 'number_of_replicas': 0},
         'mappings': {'dynamic': 'strict', 'properties': {
@@ -19,9 +41,17 @@ def index_spec():
             'generation_id': {'type': 'keyword'}, 'document_id': {'type': 'keyword'},
             'version_id': {'type': 'keyword'}, 'revision_id': {'type': 'keyword'},
             'unit_id': {'type': 'keyword'}, 'asset_sha256': {'type': 'keyword'},
-            'text': {'type': 'text', 'analyzer': 'standard', 'similarity': 'BM25'},
+            'text': text,
         }},
     }
+
+
+
+def text_query(query, schema_version):
+    """The BM25 query matching the mapping an index was built with."""
+    if schema_version == 's2':
+        return {'multi_match': {'query': query, 'type': 'most_fields', 'fields': ['text', 'text.cjk']}}
+    return {'match': {'text': query}}
 
 
 def materialize(service, *, kb_id, publication_id, generation_id):
@@ -36,7 +66,8 @@ def materialize(service, *, kb_id, publication_id, generation_id):
     if manifest.generation.generation_id != generation_id:
         raise IndexMaterializationError('Generation does not match the registered candidate')
     documents = _materialize(manifest, service.store)
-    if service.get_manifest(kb_id, publication_id) != manifest:
+    # Every file was hashed above; only the registered graph can still differ.
+    if service._get_manifest_graph(kb_id, publication_id) != manifest:
         raise IndexMaterializationError('Candidate changed during materialization')
     return documents
 

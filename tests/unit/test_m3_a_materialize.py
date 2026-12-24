@@ -67,7 +67,7 @@ def test_exact_comparison_rejects_missing_extra_and_changed_content():
 
 
 def test_spec_is_strict_and_bm25():
-    spec = index_spec()
+    spec = index_spec('s1')
     assert spec['mappings']['dynamic'] == 'strict'
     assert spec['mappings']['properties']['text']['similarity'] == 'BM25'
 

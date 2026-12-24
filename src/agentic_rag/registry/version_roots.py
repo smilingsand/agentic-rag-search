@@ -105,7 +105,7 @@ def register_version(db, preparation, pin, version, root_id, locator):
     if not db.in_transaction:
         raise RegistrySchemaError('Version root write requires a transaction')
     repo = PublicationRepositories(db)
-    batch = preparation._batch(repo, pin.kb_id, pin.change_set_id)
+    batch = preparation._batch(repo, pin.kb_id, pin.change_set_id, only=pin.document_id)
     item = preparation._checked_item(batch, pin)
     ref = version.ref
     if (item.change.action not in ('insert', 'update') or item.change.name != locator

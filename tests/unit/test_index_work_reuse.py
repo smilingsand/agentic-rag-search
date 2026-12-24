@@ -181,7 +181,7 @@ def test_independent_batch_keeps_full_validation_and_limits(candidate, monkeypat
     monkeypatch.setattr(module, 'materialize', generated)
     client = adapter(candidate, transport)
     try:
-        client.create(module.index_spec())
+        client.create(module.index_spec('s1'))
         assert tuple(inspect.signature(client.bulk_create).parameters) == ('index_uuid','documents')
         if count != 500:
             with pytest.raises(M3AHTTPError): client.bulk_create(UUID,docs)
@@ -210,7 +210,7 @@ def test_exact_five_mib_ndjson_limit(candidate, monkeypatch, extra):
     monkeypatch.setattr(module, 'materialize', lambda *a, **kw: docs)
     client = adapter(candidate, transport)
     try:
-        client.create(module.index_spec())
+        client.create(module.index_spec('s1'))
         if extra:
             with pytest.raises(M3AHTTPError,match='oversized'):
                 client.bulk_create(UUID,docs)
@@ -253,7 +253,7 @@ def test_independent_batch_uncertain_response_poisoned(candidate, monkeypatch):
     monkeypatch.setattr(module,'materialize',lambda *a, **kw: docs)
     client = adapter(candidate,transport)
     try:
-        client.create(module.index_spec())
+        client.create(module.index_spec('s1'))
         state['partial'] = True
         with pytest.raises(M3AHTTPError): client.bulk_create(UUID,docs)
         requests = list(state['requests'])
@@ -277,7 +277,7 @@ def test_independent_batch_validates_private_copy_of_caller_input(candidate, mon
     monkeypatch.setattr(module,'materialize',changed_caller)
     client = adapter(candidate,transport)
     try:
-        client.create(module.index_spec())
+        client.create(module.index_spec('s1'))
         client.bulk_create(UUID,caller_docs)
         assert state['documents'] == expected
         assert caller_docs != expected

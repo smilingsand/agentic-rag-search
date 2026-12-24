@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import time
 import unicodedata
 from fnmatch import fnmatchcase
 from dataclasses import dataclass
@@ -13,6 +14,7 @@ from agentic_rag.ingestion.c_admin import capture, find_inputs
 from agentic_rag.indexing.pending_candidate import build_candidate_spec
 from agentic_rag.publication.manifest import digest
 from agentic_rag.publication.pending_workflow import PendingPublicationWorkflow
+from agentic_rag.registry import RegistryConflict
 from agentic_rag.registry.pending import current_snapshot
 from agentic_rag.storage_paths import PROJECT_ROOT
 
@@ -47,7 +49,7 @@ def scan_source_root(root, patterns=None, *, recursive=False, report=None, exact
         for value in exact_files:
             path = Path(value)
             if (not path.is_absolute() or '..' in path.parts
-                    or any(char in str(path) for char in '*?[]')):
+                    or any(char in str(path) for char in '*?')):
                 raise ValueError('Exact root files require absolute literal paths without traversal')
             try:
                 path.relative_to(root)
@@ -206,7 +208,8 @@ def plan_delete(publications, kb_id, patterns):
         by_name[name] = row['document_id']
     selected = set()
     for pattern in patterns:
-        matches = [name for name in by_name if match_relative_glob(name, pattern)]
+        # An exact registered name is literal even when it contains glob characters.
+        matches = [pattern] if pattern in by_name else [name for name in by_name if match_relative_glob(name, pattern)]
         if not matches:
             raise ValueError('Document name or pattern matched nothing: ' + pattern)
         selected.update(matches)
@@ -219,6 +222,45 @@ def plan_delete(publications, kb_id, patterns):
 def delete_preview(snapshot, names):
     return {'dry_run': True, 'action': 'delete', 'documents': names, 'count': len(names),
             'publication_id': snapshot.head.active_publication_id, 'head_revision': snapshot.head.revision}
+
+
+def cancel_unfinished(pending, kb_id, *, expired_only=False):
+    """Release the names held by batches that were interrupted before publication.
+
+    Only open or frozen ChangeSets are touched, so ACTIVE never moves. Each
+    cancellation rechecks the header revision under the write lock: a batch
+    that advances or commits meanwhile is not cancelled.
+    """
+    with pending.publications.registry.connection() as db:
+        if db.execute('SELECT 1 FROM knowledge_bases WHERE kb_id=?', (kb_id,)).fetchone() is None:
+            raise ValueError('KB not found')
+        rows = db.execute("""SELECT change_set_id,revision FROM change_sets WHERE kb_id=?
+            AND state IN ('open','frozen') AND (? OR expires_at_us<=?) ORDER BY created_at_us,change_set_id""",
+            (kb_id, int(not expired_only), time.time_ns() // 1000)).fetchall()
+    released = []
+    for row in rows:
+        try:
+            pending.cancel(kb_id, row['change_set_id'], expected_revision=row['revision'])
+        except RegistryConflict:
+            if not expired_only:
+                raise RegistryConflict('The batch changed while being cancelled; it may still be running') from None
+            continue
+        with pending.publications.registry.connection() as db:
+            state = db.execute('SELECT state FROM change_sets WHERE kb_id=? AND change_set_id=?',
+                               (kb_id, row['change_set_id'])).fetchone()[0]
+        released.append({'change_set_id': row['change_set_id'], 'state': state})
+    return released
+
+
+def release_failed(pending, kb_id, change_set_id):
+    """Close one failed batch so the same files can be submitted again at once."""
+    with pending.publications.registry.connection() as db:
+        row = db.execute('SELECT state,revision FROM change_sets WHERE kb_id=? AND change_set_id=?',
+                         (kb_id, change_set_id)).fetchone()
+    if row['state'] in ('open', 'frozen'):
+        pending.cancel(kb_id, change_set_id, expected_revision=row['revision'])
+        return True
+    return row['state'] in ('cancelled', 'expired')
 
 
 def execute_batch(workflow, *, kb_id, action, selection, source_guard=None, snapshot=None, source_root=None):
@@ -272,34 +314,46 @@ def _execute_batch_admitted(workflow, *, kb_id, action, selection, source_guard=
             change.update(source_sha256=digest(capture(item)), processing_profile=profile)
             paths[name] = item
         changes.append(change)
+    cancel_unfinished(workflow.prep.pending, kb_id, expired_only=True)
     cs = workflow.prep.pending.register(kb_id, expected_head=snapshot.head, changes=changes, source_root=source_root,
                                        nested_delete=action == 'delete' and any('/' in name for name in selection))
     result = {'change_set_id': cs, 'action': action, 'status': 'failed', 'items': []}
     try:
-        workflow.prep.enable(kb_id, cs)
-        for change in changes:
-            name = change['name']
-            try:
-                ticket = workflow.prep.work_item(kb_id, cs, name)
-                if change['action'] != 'delete':
-                    ticket = workflow.prep.capture_source(ticket, paths[name])
-                workflow.prep.parse_item(ticket)
-                result['items'].append({'name': name, 'status': 'ready'})
-            except Exception as exc:
-                result['items'].append({'name': name, 'status': 'failed',
-                                        'error': f'{type(exc).__name__}: {exc}'})
-        if any(item['status'] != 'ready' for item in result['items']):
-            result['stage'] = 'preparation'
-            return result
-        spec = build_candidate_spec(workflow.prep, kb_id, cs)
-        pin = workflow.prepare(kb_id, cs, spec)
-        result['publication_id'] = pin.target.publication_id
-        result['stage'] = 'build'
-        workflow.build(pin)
-        result['stage'] = 'publish'
-        receipt = workflow.publish(pin, source_guard=source_guard)
-        result.update(status=receipt.status, stage='published' if receipt.status == 'activated' else 'conflict',
-                      result=receipt.model_dump(mode='json'))
+        _run_batch(workflow, kb_id, cs, changes, paths, source_guard, result)
     except Exception as exc:
         result.update(error=f'{type(exc).__name__}: {exc}')
+    finally:  # also when interrupted with Ctrl+C
+        if result['status'] == 'failed':
+            try:
+                result['released'] = release_failed(workflow.prep.pending, kb_id, cs)
+            except Exception as exc:
+                result.update(released=False, release_error=f'{type(exc).__name__}: {exc}')
     return result
+
+
+def _run_batch(workflow, kb_id, cs, changes, paths, source_guard, result):
+    """Record progress in ``result``; the caller settles a batch that did not publish."""
+    workflow.prep.enable(kb_id, cs)
+    for change in changes:
+        name = change['name']
+        try:
+            ticket = workflow.prep.work_item(kb_id, cs, name)
+            if change['action'] != 'delete':
+                ticket = workflow.prep.capture_source(ticket, paths[name])
+            workflow.prep.parse_item(ticket)
+            result['items'].append({'name': name, 'status': 'ready'})
+        except Exception as exc:
+            result['items'].append({'name': name, 'status': 'failed',
+                                    'error': f'{type(exc).__name__}: {exc}'})
+    if any(item['status'] != 'ready' for item in result['items']):
+        result['stage'] = 'preparation'
+        return
+    spec = build_candidate_spec(workflow.prep, kb_id, cs)
+    pin = workflow.prepare(kb_id, cs, spec)
+    result['publication_id'] = pin.target.publication_id
+    result['stage'] = 'build'
+    workflow.build(pin)
+    result['stage'] = 'publish'
+    receipt = workflow.publish(pin, source_guard=source_guard)
+    result.update(status=receipt.status, stage='published' if receipt.status == 'activated' else 'conflict',
+                  result=receipt.model_dump(mode='json'))

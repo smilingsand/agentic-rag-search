@@ -3,7 +3,7 @@ from contextlib import contextmanager
 import time
 
 from agentic_rag.domain.contracts import ActivationResult, Id, IndexDefinition, IndexGeneration, KBHead, Model, Sha256
-from agentic_rag.indexing.generation_documents import _materialize, index_spec
+from agentic_rag.indexing.generation_documents import INDEX_SCHEMA, _materialize, index_spec
 from agentic_rag.indexing.offline_generation import IndexTarget, OfflineGenerationVerifier
 from agentic_rag.indexing.pending_candidate import CandidateSpec, assemble_batch
 from agentic_rag.publication.manifest import PublicationManifest, canonical, digest
@@ -241,11 +241,12 @@ class PendingPublicationWorkflow:
             namespace = self.pub._environment(repo)['namespace']
             operation = header['operation_id']
             key = digest(canonical([namespace, kb_id, change_set_id, operation, spec_hash]))
-            definition = IndexDefinition(kb_id=kb_id, index_definition_id='pending-bm25-' + namespace, backend='opensearch',
-                                         strategy='bm25', schema_version='s1')
+            definition = IndexDefinition(kb_id=kb_id, backend='opensearch', strategy='bm25', schema_version=INDEX_SCHEMA,
+                                         # Definitions are immutable, so each mapping version has its own identity.
+                                         index_definition_id=f'pending-bm25-{INDEX_SCHEMA}-' + namespace)
             number = int(key[:15], 16) + 1
             generation = IndexGeneration(kb_id=kb_id, generation_id='g-' + key, index_definition_id=definition.index_definition_id,
-                generation_number=number, schema_version='s1', physical_index_name=physical_index_name(definition, number))
+                generation_number=number, schema_version=INDEX_SCHEMA, physical_index_name=physical_index_name(definition, number))
             fields = dict(kb_id=kb_id, publication_id='p-' + key, base_revision=spec.base.revision,
                 base_publication_id=spec.base.active_publication_id, entries=spec.entries, definition=definition, generation=generation)
             root, relations = self._relation_selection(repo, header, spec, 'open') if self.experimental_relations else (None, ())
@@ -407,7 +408,7 @@ class PendingPublicationWorkflow:
             if not recover_uncreated:
                 self._stage(repo, pin, 'building')
         io = self.backend.io
-        uuid = io.create(target, index_spec())
+        uuid = io.create(target, index_spec(manifest.definition.schema_version))
         if not isinstance(uuid, str) or not uuid.strip() or uuid in ('*', '_na_'):
             raise RegistryConflict('Invalid physical index UUID')
         with self._write(kb_id, change_set_id) as repo:

@@ -20,7 +20,7 @@ $python = './.venv/Scripts/python.exe'
 
 | Task | Module and action |
 | --- | --- |
-| Inspect and manage KBs | `agentic_rag.kb_admin` with `new`, `list`, `status`, `list-docs`, `rename`, `insert`, `update`, `delete`, `compact`, or `drop` |
+| Inspect and manage KBs | `agentic_rag.kb_admin` with `new`, `list`, `status`, `list-docs`, `rename`, `insert`, `update`, `delete`, `cancel`, `compact`, or `drop` |
 | One-shot search | `agentic_rag.kb_admin query` returns one JSON object and closes its Session |
 | Basic Query Session | `agentic_rag query` supports Search, Read, Find, status, renew, and close |
 | Agentic Ask | `agentic_rag ask` requires an enabled model and offers two answer modes |
@@ -136,13 +136,21 @@ To update two published documents, place the revisions at their original root-re
 
 ### Read write results
 
-Top-level `status` is the outcome; `stage` is the progress or point of failure. After `status=activated` and `stage=published`, check `publication_id`, the `status` command, and a query. A `ready` entry under `items` was prepared. Check the batch outcome. A failure can include `change_set_id`, `stage`, `items`, `error`, or `summary`. An unrecorded stage can be absent. Delete and Compact previews report `dry_run=true` without top-level `status` or `stage`. Drop preview reports `status=preview` and `dry_run=true` without `stage`.
+Top-level `status` is the outcome; `stage` is the progress or point of failure. After `status=activated` and `stage=published`, check `publication_id`, the `status` command, and a query. A `ready` entry under `items` was prepared. Check the batch outcome. A failure can include `change_set_id`, `stage`, `items`, `error`, or `summary`. An unrecorded stage can be absent. On failure, `released=true` means the file names of this batch are free again and the corrected files can be resubmitted. If `released=false`, read `release_error` and use `cancel` below. Delete and Compact previews report `dry_run=true` without top-level `status` or `stage`. Drop preview reports `status=preview` and `dry_run=true` without `stage`.
 
 | Exit code | Default management meaning |
 | --- | --- |
 | 0 | Normal result or preview. Read the action's result fields |
 | 1 | Top-level `failed`, `conflict`, `blocked`, or `partial` |
 | 2 | Argument or entry-point error, usually with `kb_admin:` on stderr |
+
+If an import was killed, for example by closing the window or a power loss, submitting the same names again can report an unfinished change. Make sure no import is still running, then release them:
+
+```powershell
+& $python -B -m agentic_rag.kb_admin cancel --kb KB_C_SAMPLE
+```
+
+`status=cancelled` lists the closed changes under `cancelled`. `nothing_to_cancel` means there was nothing to release. `cancel` only touches unpublished changes. The current Publication and queries are unaffected.
 
 The following summary extracts fields from multiple synthetic D3 management responses. Individual commands return their own envelopes.
 
@@ -191,7 +199,7 @@ Check source, target, source Publication, and membership in `compact`. Remove `-
 
 Use `--kb` or an exact, unique `--kb-name`. Preview can list assets, Generations, and `blockers`; it does not guarantee execution. Full Drop is irreversible. Verify the maintenance window, published data, leases, and ownership. [Full Drop procedure](KB_ADMIN_WORKFLOW_EN.md#删除整个库full-drop)
 
-Execution prompts for `Y` in an interactive terminal. `--force` skips confirmation only. It cannot be combined with `--dry-run` or bypass ownership and safety checks. Ordinary Drop rejects `--confirm`. Actual results can be `deleted`, `blocked`, or `partial`. Keep `task_id` or error details and check the receipt. Avoid recreating the KB or manually cleaning leftovers before attempting recovery.
+Execution prompts for `Y` in an interactive terminal. `--force` skips confirmation only. It cannot be combined with `--dry-run` or bypass ownership and safety checks. Ordinary Drop rejects `--confirm`. Actual results can be `deleted`, `blocked`, or `partial`. Keep `task_id` or error details and check the receipt. When a new Drop returns `blocked`, the KB is left as it was and can still be queried and updated. Follow `hints` to clear the blockers, then run the same command again. Expired Sessions no longer block Drop. Avoid recreating the KB or manually cleaning leftovers before attempting recovery.
 
 <a id="无模型检索与原文"></a>
 <a id="query"></a>
@@ -269,7 +277,7 @@ Configure and enable the model. Target selection follows Query. `--question` is 
 & $python -B -m agentic_rag ask --kb KB_C_SAMPLE --question '客服的工作日服务时间是什么？' --answer-mode user --output text
 ```
 
-Structured presents accepted research directly. User can make one additional model request for presentation. `text` shows a readable answer and source summary. `json` retains `answer_text`, `sources`, `diagnostic_id`, `usage`, and status, and success may include `source_coverage`, `reference_validity`, and `presentation_status`. Usage separates research, presentation, and combined totals. Unknown values can be omitted. The application formats the answer.
+Structured presents accepted research directly. User can make one additional model request for presentation. `text` shows a readable answer and source summary. `json` retains `answer_text`, `sources`, `diagnostic_id`, `usage`, and status, and success may include `source_coverage`, `reference_validity`, and `presentation_status`. `recovered_tool_errors` lists lookups that were refused during research and then corrected, such as a line number out of range. Every citation in the answer was still verified. Usage separates research, presentation, and combined totals. Unknown values can be omitted. The application formats the answer.
 
 `status=completed` exits 0 and may report `abstained=true` for insufficient evidence. `failed` exits 1; check `failure_code` and any `stop_reason`. Argument errors exit 2. Citation identity and factual correctness are separate. `answer_semantics_verified` and `coverage_verified` may be `false`. Resolve missing configuration, disabled models, missing keys, or unsafe capture directories as reported.
 

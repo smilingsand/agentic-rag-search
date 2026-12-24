@@ -43,6 +43,7 @@ class _QueryOperation:
     token_hash: str
     backend_binding: tuple
     active: bool = True
+    seen: int = 0  # latest clock value observed inside this operation
 
 
 class SessionService:
@@ -161,15 +162,19 @@ class SessionService:
             raise ValueError('TTL must be an integer in 1..3600 seconds')
         return ttl * 1_000_000
 
-    def _now(self, repo):
+    def _clock_us(self):
         dt = self._clock()
         if not isinstance(dt, datetime) or dt.tzinfo is None or dt.utcoffset() is None:
             raise ValueError('Trusted clock must return a timezone-aware datetime')
         delta = dt.astimezone(timezone.utc) - datetime(1970, 1, 1, tzinfo=timezone.utc)
         now = (delta.days * 86400 + delta.seconds) * 1_000_000 + delta.microseconds
-        last = repo._db.execute('SELECT last_seen FROM session_clock WHERE singleton=1').fetchone()[0]
         if now < 0:
             raise ValueError('Clock before epoch')
+        return now
+
+    def _now(self, repo, seen=0):
+        now = self._clock_us()
+        last = max(seen, repo._db.execute('SELECT last_seen FROM session_clock WHERE singleton=1').fetchone()[0])
         # Persist observed expiry/rollback as terminal states, including sessions
         # other than the current request. A rollback revokes all active leases.
         rollback = now < last
@@ -179,9 +184,9 @@ class SessionService:
         repo._db.execute('UPDATE session_clock SET last_seen=? WHERE singleton=1', (max(now, last),))
         return now, rollback
 
-    def _observe(self, repo, kb_id, session_id, hashed):
+    def _observe(self, repo, kb_id, session_id, hashed, seen=0):
         repo.session(kb_id, session_id, hashed)  # authenticate before global state changes
-        self._now(repo)
+        self._now(repo, seen)
         row = repo.session(kb_id, session_id, hashed)
         if repo.get_knowledge_base(kb_id).status != 'active' and row['state'] == 'active':
             repo.transition(row, 'revoked')
@@ -195,9 +200,39 @@ class SessionService:
     @timed('session_auth_ms','session_auth_checks')
     def get_session(self, kb_id, session_id, *, token):
         """Authenticated current lifecycle status; never a query authorization."""
-        hashed = self._token(token)
+        return self._record_session(kb_id, session_id, self._token(token))
+
+    def _record_session(self, kb_id, session_id, hashed, seen=0):
         with self._transaction() as repo:
-            result = repo.snapshot(self._observe(repo, kb_id, session_id, hashed))
+            return repo.snapshot(self._observe(repo, kb_id, session_id, hashed, seen))
+
+    @timed('session_auth_ms','session_auth_checks')
+    def _live_session(self, kb_id, session_id, *, token):
+        """The same live check as get_session, without writing for a healthy Lease.
+
+        Every call still reads the Registry and the clock, so expiry, close,
+        revocation or a disabled KB take effect at once. Anything but a healthy
+        Lease goes through the recording path. Operation entry and exit always
+        record, which keeps the persisted clock moving.
+        """
+        hashed, operation = self._token(token), self._query_context.get()
+        seen = operation.seen if type(operation) is _QueryOperation else 0
+        with self.registry.connection() as db:
+            db.execute('BEGIN')
+            repo = SessionRepositories(db)
+            self._publication._environment(repo)
+            if self._publication._mode != 'offline-test' and self._publication._backend is None:
+                raise IndexNotVerified('Production Session admission requires a real trusted IndexBackend')
+            row = repo.session(kb_id, session_id, hashed)
+            last = max(seen, db.execute('SELECT last_seen FROM session_clock WHERE singleton=1').fetchone()[0])
+            now = self._clock_us()
+            healthy = (row['state'] == 'active' and last <= now < row['expires_at']
+                       and repo.get_knowledge_base(kb_id).status == 'active')
+            result = repo.snapshot(row)
+        if not healthy:
+            return self._record_session(kb_id, session_id, hashed, seen)
+        if type(operation) is _QueryOperation:
+            operation.seen = max(operation.seen, now)
         return result
 
     @_serialized_admission
@@ -274,7 +309,7 @@ class SessionService:
     @_serialized_admission
     def resolve_session(self, kb_id, session_id, *, token):
         hashed = self._token(token)
-        current = self.get_session(kb_id, session_id, token=token)
+        current = self._live_session(kb_id, session_id, token=token)
         self._active(current.model_dump())
         manifest, env, proof = self._publication.query_publication(kb_id, current.publication_id)
         # Revalidate after file/backend IO: expiry or close during that IO wins.
@@ -370,7 +405,7 @@ class SessionService:
                 or (kb_id, session_id) != (state.scope.kb_id, state.scope.session_id)
                 or self._backend_binding() != state.backend_binding):
             raise KBScopeViolation('Invalid query operation binding')
-        snap = self.get_session(kb_id, session_id, token=token)
+        snap = self._live_session(kb_id, session_id, token=token)
         if snap.state != 'active':
             raise StaleQuerySession('Session is no longer active')
         for field in ('kb_id', 'publication_id', 'generation_id', 'session_id', 'lease_id',

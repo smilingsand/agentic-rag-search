@@ -16,9 +16,24 @@ from .diagnostics import context_statistics
 from .strategy_prompts import STRATEGY_PROMPT
 
 
+# A refusal by size, position or argument shape carries no unverified evidence,
+# so an independently verified answer may stand. Integrity, version, scope and
+# execution failures are deliberately absent.
+RECOVERABLE_TOOL_ERRORS = frozenset({'TOOL_RESULT_LIMIT_EXCEEDED', 'READ_OUTPUT_LIMIT_EXCEEDED',
+    'FIND_OUTPUT_LIMIT_EXCEEDED', 'INVALID_DOCUMENT_POSITION', 'SECTION_NOT_FOUND',
+    'INVALID_READ_REQUEST', 'INVALID_FIND_REQUEST', 'TOOL_REQUEST_INVALID'})
+RETRY_DELAY_SECONDS = 2.0
+MAX_RETRY_DELAY_SECONDS = 20.0
+
+
+def only_recoverable_errors(errors):
+    return bool(errors) and all(e.get('kind') == 'tool' and e.get('code') in RECOVERABLE_TOOL_ERRORS for e in errors)
+
+
 class DocumentAgent:
     def __init__(self, llm, tools, settings=None, *, provider_max_retries=0,
-                 secrets=(), trace_dir=None, clock=time.monotonic, answer_language='auto', research_protocol=None):
+                 secrets=(), trace_dir=None, clock=time.monotonic, answer_language='auto', research_protocol=None,
+                 sleep=time.sleep):
         from .answer_context import validate_answer_language
         self.answer_language = validate_answer_language(answer_language)
         self.llm = llm
@@ -40,6 +55,7 @@ class DocumentAgent:
         self.safe = SafeData(secrets)
         self.trace_dir = Path(trace_dir) if trace_dir is not None else None
         self.clock = clock
+        self.sleep = sleep
 
     def run(self, question):
         settings = self.settings
@@ -90,11 +106,7 @@ class DocumentAgent:
             return 'budget_exhausted', reason
 
         def close_errors_safe():
-            # A size/position rejection carries no unverified evidence. Keep all
-            # other failures fail-closed, including integrity and scope errors.
-            recoverable={'TOOL_RESULT_LIMIT_EXCEEDED','READ_OUTPUT_LIMIT_EXCEEDED',
-                'INVALID_DOCUMENT_POSITION','INVALID_READ_REQUEST','TOOL_REQUEST_INVALID'}
-            return all(e.get('kind')!='tool' or e.get('code') in recoverable for e in errors)
+            return all(e.get('kind')!='tool' or e.get('code') in RECOVERABLE_TOOL_ERRORS for e in errors)
 
         def record(event):
             if settings.trace_enabled: events.append(self.safe.clean(event))
@@ -645,7 +657,25 @@ class DocumentAgent:
                                     if debug:debug.record_tool('agent_tool','ok',phase='guidance_delivery',guidance_stage=stage)
                                 except Exception:pass
                         if evidence: evidence.ledger.note_provider_request(request.messages)
-                        raw = self.llm.complete(request)
+                        try:
+                            raw = self.llm.complete(request)
+                        except LLMError as exc:
+                            # One more try per request, only when no completion can
+                            # have been produced, and always inside the attempt limit.
+                            delay = max(RETRY_DELAY_SECONDS, exc.retry_after or 0)
+                            if (not exc.refused_before_completion or delay > MAX_RETRY_DELAY_SECONDS
+                                    or attempts+exc.retries+self.retry_bound+2 > settings.max_llm_attempts
+                                    or self.clock()+delay >= deadline):
+                                raise
+                            attempts += exc.retries+1
+                            record(dict(event='llm_retry',round=rounds,code=exc.code,
+                                        http_status=exc.http_status,delay_seconds=delay))
+                            self.sleep(delay)
+                            remaining = deadline-self.clock()
+                            if remaining <= 0: raise
+                            request=request.model_copy(update=dict(
+                                timeout_seconds=min(request.timeout_seconds or remaining,remaining)))
+                            raw = self.llm.complete(request)
                     except LLMError as exc:
                         attempts += exc.retries+1
                         missing.update(usage_fields)

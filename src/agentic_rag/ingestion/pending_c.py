@@ -13,6 +13,7 @@ from agentic_rag.config import checked_local_path
 from agentic_rag.domain.contracts import (
     ContractError, DerivedAsset, DocumentVersion, Id, KBHead, Model, RetrievalUnit, Sha256, UnitRef, VersionRef,
 )
+from agentic_rag.indexing.generation_documents import require_indexable
 from agentic_rag.publication.manifest import canonical, digest
 from agentic_rag.registry import RegistryConflict
 from agentic_rag.registry.pending import PendingChange, PendingService, _name_key, _validate_change
@@ -21,7 +22,7 @@ from agentic_rag.registry.publications import PublicationRepositories
 from agentic_rag.storage_paths import PROJECT_ROOT
 from .c_admin import capture
 from .c_pipeline import _identity, parsed_revision
-from .parsers import DoclingParser, LocalTextParser, SourceSnapshot
+from .parsers import LOCAL_PROCESSORS, DoclingParser, LocalTextParser, SourceSnapshot
 
 
 class WorkPin(Model):
@@ -64,7 +65,13 @@ class PendingCPreparation:
         self.pub = pending.publications
         self.store = self.pub.store
 
-    def _batch(self, repo, kb_id, cs, *, require_extension=True, state='open'):
+    def _batch(self, repo, kb_id, cs, *, require_extension=True, state='open', only=None):
+        """Validate the batch against its fixed request.
+
+        ``only`` limits the per-item part to one document, so preparing N files
+        stays linear. The complete check runs when the batch is enabled and at
+        every later step up to the freeze and the publication.
+        """
         db = repo._db
         self.pub._environment(repo)
         if require_extension and not preparation_enabled(db):
@@ -93,7 +100,7 @@ class PendingCPreparation:
                 raise RegistryConflict('Invalid pinned unscoped selection')
         if unscoped is not None:
             from agentic_rag.registry.compact_source_scope import validate as validate_compact_scope
-            validate_compact_scope(self.pub, repo, kb_id, request)
+            validate_compact_scope(self.pub, repo, kb_id, request, contents=only is None)
         elif 'compact_source' in request:
             raise RegistryConflict('Mixed Compact source requires an unscoped selection')
         if root_id is not None:
@@ -105,9 +112,13 @@ class PendingCPreparation:
         current = {}
         for row in db.execute('SELECT * FROM current_documents WHERE kb_id=?', (kb_id,)):
             current.setdefault(_name_key(row['source_locator']), []).append(row)
+        if set(rows) != {data['document_id'] for data in request['items']} or len(rows) != len(request['items']):
+            raise RegistryConflict('Unexpected items outside the fixed request')
         items = {}
         for data in request['items']:
             doc = data.pop('document_id')
+            if only is not None and doc != only:
+                continue
             change = _validate_change(data, kb_id, allow_nested=root_id is not None,
                                       allow_html=True)
             row = rows.pop(doc, None)
@@ -128,8 +139,6 @@ class PendingCPreparation:
                         != (doc, version, revision)))):
                 raise RegistryConflict('Pending document no longer matches its baseline identity')
             items[doc] = BatchItem(change, row)
-        if rows:
-            raise RegistryConflict('Unexpected items outside the fixed request')
         return OpenBatch(h, head, items)
 
     def enable(self, kb_id, change_set_id):
@@ -144,12 +153,12 @@ class PendingCPreparation:
             install_preparation(db)
 
     @contextmanager
-    def read_batch(self, kb_id, cs):
+    def read_batch(self, kb_id, cs, *, only=None):
         self.pending._check_offline_paths()
         with self.pub.registry.connection() as db:
             db.execute('BEGIN')
             repo = PublicationRepositories(db)
-            yield repo, self._batch(repo, kb_id, cs)
+            yield repo, self._batch(repo, kb_id, cs, only=only)
 
     def work_item(self, kb_id, change_set_id, name):
         from agentic_rag.registry.maintenance_admission import operation
@@ -158,7 +167,11 @@ class PendingCPreparation:
 
     def _work_item_admitted(self, kb_id, change_set_id, name):
         """Issue a revision-scoped worker ticket for one original request member."""
-        with self.read_batch(kb_id, change_set_id) as (_, batch):
+        with self.pub.registry.connection() as db:
+            row = db.execute('SELECT document_id FROM change_items WHERE kb_id=? AND change_set_id=? AND source_locator=?',
+                             (kb_id, change_set_id, name)).fetchone()
+        # An unknown name still reports a closed or damaged batch first.
+        with self.read_batch(kb_id, change_set_id, only=row and row[0]) as (_, batch):
             for doc, item in batch.items.items():
                 if item.change.name == name:
                     return batch.pin(doc)
@@ -175,13 +188,13 @@ class PendingCPreparation:
         return item
 
     def _recheck(self, pin):
-        with self.read_batch(pin.kb_id, pin.change_set_id) as (_, batch):
+        with self.read_batch(pin.kb_id, pin.change_set_id, only=pin.document_id) as (_, batch):
             self._checked_item(batch, pin)
 
     @contextmanager
     def _result(self, pin, state, version, revision=None):
         with self.pending._writer(pin.kb_id, pin.change_set_id) as (db, repo):
-            batch = self._batch(repo, pin.kb_id, pin.change_set_id)
+            batch = self._batch(repo, pin.kb_id, pin.change_set_id, only=pin.document_id)
             self._checked_item(batch, pin)
             yield repo, batch
             header = batch.header
@@ -215,7 +228,7 @@ class PendingCPreparation:
 
     def _capture_source_admitted(self, pin: WorkPin, source_path, *, _compact=False):
         """Capture a literal file or a pinned Compact source asset."""
-        with self.read_batch(pin.kb_id, pin.change_set_id) as (repo, batch):
+        with self.read_batch(pin.kb_id, pin.change_set_id, only=pin.document_id) as (repo, batch):
             item = self._checked_item(batch, pin)
             change = item.change
             if change.action == 'delete' or item.row['new_version_id'] is not None:
@@ -236,8 +249,8 @@ class PendingCPreparation:
             scope = request.get('compact_source')
             if scope is None or request.get('unscoped_names') is None:
                 raise RegistryConflict('Compact capture requires a pinned Compact request')
-            # _batch validates the entire scope against the current source HEAD.
-            with self.read_batch(pin.kb_id, pin.change_set_id) as (repo, batch):
+            # Enabling checked the whole scope; here the source HEAD and this entry are rechecked.
+            with self.read_batch(pin.kb_id, pin.change_set_id, only=pin.document_id) as (repo, batch):
                 self._checked_item(batch, pin)
                 source_manifest = self.pub._load(repo, scope['kb_id'], scope['publication_id'], verify_files=False)
                 entries = [entry for entry in source_manifest.entries
@@ -305,7 +318,7 @@ class PendingCPreparation:
         """Copy a pinned whole-document parse into the target KB without reparsing."""
         from agentic_rag.registry.maintenance_admission import operation
         with operation(self.pub, pin.kb_id, 'publish'):
-            with self.read_batch(pin.kb_id, pin.change_set_id) as (repo, batch):
+            with self.read_batch(pin.kb_id, pin.change_set_id, only=pin.document_id) as (repo, batch):
                 item = self._checked_item(batch, pin)
                 request = json.loads(batch.header['request_json'])
                 scope = request.get('compact_source')
@@ -352,7 +365,7 @@ class PendingCPreparation:
 
     def _parse_item_admitted(self, pin: WorkPin):
         """Parse the registered immutable bytes or mark an exact Delete intent ready."""
-        with self.read_batch(pin.kb_id, pin.change_set_id) as (repo, batch):
+        with self.read_batch(pin.kb_id, pin.change_set_id, only=pin.document_id) as (repo, batch):
             item = self._checked_item(batch, pin)
             change = item.change
             version_id = item.row['new_version_id']
@@ -381,17 +394,17 @@ class PendingCPreparation:
                                    and options == expected_options
                                    and digest(canonical(options)) == parsed.config_fingerprint)
             else:
-                processor = {'markdown': 'native-markdown', 'docx-fallback': 'legacy-docx-fallback', 'html-text': 'native-html-text'}[profile]
-                profile_matches = (parsed.processor == processor and parsed.processor_version == '1'
+                profile_matches = ((parsed.processor, parsed.processor_version) == LOCAL_PROCESSORS[profile]
                                    and parsed.config_fingerprint == digest(profile.encode()))
             if not profile_matches:
                 raise RegistryConflict('Parser output differs from the fixed profile')
+            require_indexable(parsed.markdown.decode('utf-8'))
             parts = (pin.kb_id, pin.document_id, version_id, revision.revision_id)
             self._recheck(pin)
             saved = self.store.put_derived(pin.kb_id, _identity('c-asset-', *parts), 'markdown', parsed.markdown)
             if saved.sha256 != parsed.output_sha256 or self.store.verify_asset(pin.kb_id, saved).kind != 'markdown':
                 raise RegistryConflict('Derived Asset differs from parser output')
-        except (OSError, ValueError, ContractError):
+        except Exception:  # third-party parsers raise their own types
             self._record_failure(pin, version_id)
             raise
         asset = DerivedAsset(ref=saved, version=ref, processing_revision_id=revision.revision_id,

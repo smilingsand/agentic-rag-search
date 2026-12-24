@@ -60,6 +60,9 @@ def render_text(result,stdout):
         stdout.write(f"[{cite['citation_id']}] {cite['title']}, lines {cite['start_line']}–{cite['end_line']}\n")
     if result.get('presentation_status')=='fallback':
         stdout.write('Presentation unavailable; showing the accepted deterministic answer.\n')
+    recovered=len(result.get('recovered_tool_errors') or [])
+    if recovered:
+        stdout.write(f'Note: {recovered} document lookup(s) were refused and retried differently; citations were still verified.\n')
     total=(result.get('usage') or {}).get('total') or {}
     tokens=(total.get('token_usage') or {}).get('total_tokens')
     stdout.write(f"Status: completed | model requests: {total.get('llm_attempts','unknown')} | tokens: {tokens if tokens is not None else 'unknown'}\n")

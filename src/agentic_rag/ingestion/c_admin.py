@@ -30,7 +30,8 @@ def find_inputs(patterns, *, allow_html=False):
     for pattern in patterns:
         if not Path(pattern).is_absolute() or '..' in Path(pattern).parts:
             raise ValueError('Each input must be an absolute path without parent traversal')
-        matches = glob.glob(pattern)
+        # An existing path is literal, even when its name contains [ or ].
+        matches = [pattern] if os.path.lexists(pattern) else glob.glob(pattern)
         if not matches:
             raise ValueError('Input pattern matched no files: ' + pattern)
         for name in matches:

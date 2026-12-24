@@ -131,7 +131,7 @@ def test_safe_tool_error_and_unexpected_exception():
         assert 'PRIVATE_EXCEPTION_SECRET' not in result.model_dump_json()+p.requests[-1].messages[-1].content
 
 
-@pytest.mark.parametrize('code,status', [('TIMEOUT',None),('HTTP_ERROR',401),('HTTP_ERROR',429),('RESPONSE_INVALID',None)])
+@pytest.mark.parametrize('code,status', [('TIMEOUT',None),('HTTP_ERROR',401),('HTTP_ERROR',500),('RESPONSE_INVALID',None)])
 def test_llm_errors_stop_without_retry(code,status):
     class Failed:
         def complete(self,request): raise LLMError(code,http_status=status)

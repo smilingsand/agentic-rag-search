@@ -64,6 +64,10 @@ def _default_published_catalog():
                 'publication': {'kb_id': kb, 'namespace': marker['namespace'], 'url': config['url'],
                                 'cluster_uuid': config['cluster_uuid']}}}
         return result
+    except sqlite3.OperationalError as exc:
+        # Only a writer's short lock is temporary; every other fault is unverified.
+        busy = getattr(exc, 'sqlite_errorcode', 0) & 0xff in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
+        raise CatalogError('CATALOG_BUSY' if busy else 'CATALOG_UNAVAILABLE') from None
     except (OSError, ValueError, sqlite3.Error):
         raise CatalogError() from None
 
@@ -117,8 +121,8 @@ def load_catalog(path=None):
         if not explicit_path:
             try:
                 discovered = _default_published_catalog()
-            except CatalogError:
-                if override:
+            except CatalogError as exc:
+                if override or exc.code == 'CATALOG_BUSY':
                     # An environment-selected catalog must not silently hide an
                     # unverifiable overlap with the configured default store.
                     raise

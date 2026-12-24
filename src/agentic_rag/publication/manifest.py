@@ -2,6 +2,7 @@
 import hashlib
 import json
 from typing import Literal
+import weakref
 
 from pydantic import Field, model_validator
 
@@ -73,6 +74,24 @@ class ManifestEntry(Model):
         return self
 
 
+
+_digests = {}
+
+
+def _object_digest(obj):
+    """Hash each immutable manifest object once instead of on every comparison.
+
+    The entry is tied to this object and to its exact field objects. A copy, or
+    any object with a replaced field, is validated and hashed again.
+    """
+    values, known = tuple(obj.__dict__.values()), _digests.get(id(obj))
+    if (known is None or known[0]() is not obj or len(known[1]) != len(values)
+            or any(a is not b for a, b in zip(known[1], values))):
+        known = (weakref.ref(obj, lambda _, key=id(obj): _digests.pop(key, None)), values, digest(obj.to_bytes()))
+        _digests[id(obj)] = known
+    return known[2]
+
+
 class PublicationManifest(Model):
     format: Literal['arp-publication-v1'] = 'arp-publication-v1'
     kb_id: Id
@@ -114,7 +133,7 @@ class PublicationManifest(Model):
 
     @property
     def sha256(self) -> str:
-        return digest(self.to_bytes())
+        return _object_digest(self)
 
     @classmethod
     def from_bytes(cls, data: bytes):

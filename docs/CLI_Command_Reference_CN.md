@@ -20,7 +20,7 @@ $python = './.venv/Scripts/python.exe'
 
 | 任务 | 模块与操作 |
 | --- | --- |
-| 查库、管理资料 | `agentic_rag.kb_admin` 的 `new`、`list`、`status`、`list-docs`、`rename`、`insert`、`update`、`delete`、`compact`、`drop` |
+| 查库、管理资料 | `agentic_rag.kb_admin` 的 `new`、`list`、`status`、`list-docs`、`rename`、`insert`、`update`、`delete`、`cancel`、`compact`、`drop` |
 | 一次候选搜索 | `agentic_rag.kb_admin query`，输出一份 JSON，随后关闭自己的会话 |
 | 基础查询会话 | `agentic_rag query`，支持 Search、Read、Find、状态、续期、关闭 |
 | 智能研究和问答 | `agentic_rag ask`，需配置并启用模型，支持两种回答展示 |
@@ -136,13 +136,21 @@ D3 隔离实测的 `list-docs` 对象如下，保留夹具 ID `c_demo`。此处�
 
 ### 怎样读写入结果
 
-写入响应的顶层 `status` 表示操作结果，`stage` 标明工作流进度或失败时所处的阶段。`status=activated`、`stage=published` 后，再看 `publication_id`、`status` 命令和实际查询。`items` 中 `ready` 说明该项已准备，须继续检查本批整体状态。失败时输出可能有 `change_set_id`、`stage`、`items`、`error`、`summary`。如果阶段尚未记录，`stage` 可能缺失。Delete 和 Compact 的预览使用 `dry_run=true`，无顶层 `status` 或 `stage`。Drop 预览使用 `status=preview` 和 `dry_run=true`，无 `stage`。
+写入响应的顶层 `status` 表示操作结果，`stage` 标明工作流进度或失败时所处的阶段。`status=activated`、`stage=published` 后，再看 `publication_id`、`status` 命令和实际查询。`items` 中 `ready` 说明该项已准备，须继续检查本批整体状态。失败时输出可能有 `change_set_id`、`stage`、`items`、`error`、`summary`。如果阶段尚未记录，`stage` 可能缺失。失败时 `released=true` 表示这批文件名已经释放，修正后可以直接重新提交；`released=false` 时看 `release_error`，再用下面的 `cancel` 处理。Delete 和 Compact 的预览使用 `dry_run=true`，无顶层 `status` 或 `stage`。Drop 预览使用 `status=preview` 和 `dry_run=true`，无 `stage`。
 
 | 退出码 | 默认管理分支含义 |
 | --- | --- |
 | 0 | 正常结果或预览，读取具体动作的判定字段 |
 | 1 | 返回的顶层状态为 `failed`、`conflict`、`blocked` 或 `partial` |
 | 2 | 参数或入口抛出的错误，通常在 stderr 看到 `kb_admin:` 提示 |
+
+导入过程被强行结束（例如关掉窗口或断电）后，再次提交同名文件可能提示已有未完成的变更。先确认没有正在运行的导入，再释放它们：
+
+```powershell
+& $python -B -m agentic_rag.kb_admin cancel --kb KB_C_SAMPLE
+```
+
+返回 `status=cancelled` 时，`cancelled` 列出已关闭的变更；没有需要处理的内容时返回 `nothing_to_cancel`。`cancel` 只处理尚未发布的变更，不改变当前发布和查询。
 
 D3 合成运行将多个管理响应提取为以下摘要。这是节选字段组成的对象，可用来理解顺序，实际命令各自返回自己的封装。
 
@@ -191,7 +199,7 @@ B 类登记相对于来源根的路径，目录分隔符使用 `/`。`--doc-name
 
 `--kb` 或唯一 `--kb-name` 指定目标。预览可列出资产、代次及 `blockers`，不代表后续一定能执行。正式处置不可逆，按[维护指南](KB_ADMIN_WORKFLOW_CN.md#删除整个库full-drop)核对维护窗口、已发布数据、活跃租约和资源归属后再操作。
 
-执行默认要求终端交互，提示确认时输入 `Y` 才继续。`--force` 仅跳过这一步，不能与 `--dry-run` 同用，也不能跨过归属和安全检查。普通 Drop 不接收 `--confirm`。实际结果可能为 `deleted`、`blocked` 或 `partial`；保留 `task_id` 或错误信息，按回执核对。不要重复创建同名库或手工清理残余，再尝试恢复。
+执行默认要求终端交互，提示确认时输入 `Y` 才继续。`--force` 仅跳过这一步，不能与 `--dry-run` 同用，也不能跨过归属和安全检查。普通 Drop 不接收 `--confirm`。实际结果可能为 `deleted`、`blocked` 或 `partial`；保留 `task_id` 或错误信息，按回执核对。新发起的 Drop 若返回 `blocked`，库保持原样，仍可查询和更新；按 `hints` 处理完阻碍后重新运行同一命令。已过期的会话不再阻碍 Drop。不要重复创建同名库或手工清理残余，再尝试恢复。
 
 <a id="无模型检索与原文"></a>
 <a id="query"></a>
@@ -269,7 +277,7 @@ D3 夹具实测提取了以下搜索、正文、匹配与关闭字段。此对�
 & $python -B -m agentic_rag ask --kb KB_C_SAMPLE --question '客服的工作日服务时间是什么？' --answer-mode user --output text
 ```
 
-Structured 直接展示已接受的研究结果，User 可能增加一次展示模型请求。`text` 返回可读回答及来源等摘要。`json` 保留机器可读外壳，包含 `answer_text`、`sources`、`diagnostic_id`、`usage` 和状态；成功时也可含 `source_coverage`、`reference_validity`、`presentation_status`。`usage` 区分研究、展示与合计，无法确定的用量可缺少数值。输出为应用整理过的回答。
+Structured 直接展示已接受的研究结果，User 可能增加一次展示模型请求。`text` 返回可读回答及来源等摘要。`json` 保留机器可读外壳，包含 `answer_text`、`sources`、`diagnostic_id`、`usage` 和状态；成功时也可含 `source_coverage`、`reference_validity`、`presentation_status`。`recovered_tool_errors` 列出研究中被拒绝后又改正的查阅请求（例如行号越界），答案的引用仍全部经过核验。`usage` 区分研究、展示与合计，无法确定的用量可缺少数值。输出为应用整理过的回答。
 
 `status=completed` 退出 0，也可能 `abstained=true`，表示证据不足而未给结论。`failed` 退出 1，查看 `failure_code`、可能的 `stop_reason`。参数错误退出 2。引用身份核验与结论正确性分开，当前可能看到 `answer_semantics_verified=false`、`coverage_verified=false`。配置缺失、停用、缺密钥或捕获目录不安全均应先处理相应提示。
 

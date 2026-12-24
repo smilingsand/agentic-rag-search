@@ -106,6 +106,10 @@ def execute(args):
         with prep.pub.registry.connection() as db:
             for row in result['knowledge_bases']:
                 row['documents'] = db.execute('SELECT count(*) FROM current_documents WHERE kb_id=?',(row['kb_id'],)).fetchone()[0]
+    elif args.action == 'cancel':
+        from agentic_rag.pending_cli_workflow import cancel_unfinished
+        cancelled = cancel_unfinished(prep.pending, args.kb)
+        result = {'status': 'cancelled' if cancelled else 'nothing_to_cancel', 'kb_id': args.kb, 'cancelled': cancelled}
     elif args.action == 'query':
         result = query_published(prep,kb_id=args.kb,text=args.text,namespace=ns,cluster_uuid=cluster,url=url)
     elif args.action == 'drop':

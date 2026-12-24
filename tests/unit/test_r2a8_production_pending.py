@@ -37,13 +37,13 @@ def http_state():
         data=state['indices'].get(name)
         if not suffix and method=='PUT':
             if data is not None:return httpx.Response(400,json={'error':'exists'})
-            state['indices'][name]={'uuid':uuid4().hex,'docs':{},'blocked':False,'descriptions':0};return httpx.Response(200,json={'acknowledged':True})
+            state['indices'][name]={'uuid':uuid4().hex,'docs':{},'blocked':False,'descriptions':0,'mappings':json.loads(req.content)['mappings']};return httpx.Response(200,json={'acknowledged':True})
         if data is None:return httpx.Response(404,json={})
         if not suffix:
             data['descriptions']+=1
             uuid='changed' if state['wrong_uuid'] and data['descriptions']>1 else data['uuid']
             settings={'uuid':uuid,'number_of_shards':'1','number_of_replicas':'0','blocks':{'write':str(data['blocked']).lower()}}
-            mapping={'dynamic':'true','properties':{}} if state['mapping'] else index_spec()['mappings']
+            mapping={'dynamic':'true','properties':{}} if state['mapping'] else data.get('mappings',index_spec()['mappings'])
             return httpx.Response(200,json={name:{'aliases':{},'settings':{'index':settings},'mappings':mapping}})
         if suffix=='_refresh':return httpx.Response(200,json={'_shards':{'failed':0}})
         if suffix=='_settings':data['blocked']=True;return httpx.Response(200,json={'acknowledged':True})
@@ -52,11 +52,16 @@ def http_state():
             if state['tamper'] and docs:
                 k=next(iter(docs));docs[k]={**docs[k],'text':'corrupted'}
             rows=[{'_index':name,'_id':k,'_source':v} for k,v in docs.items()]
-            query=json.loads(req.content).get('query',{})
-            if 'match' in query:
-                term=query['match']['text'].lower()
+            body=json.loads(req.content);query=body.get('query',{})
+            if 'match' in query or 'multi_match' in query:
+                term=(query['multi_match']['query'] if 'multi_match' in query else query['match']['text']).lower()
                 rows=[{**row,'_score':1.0} for row in rows if term in row['_source']['text'].lower()]
-            return httpx.Response(200,json={'timed_out':False,'_shards':{'failed':0},'hits':{'total':{'value':len(rows),'relation':'eq'},'hits':rows}})
+            total=len(rows);order=[k for k in body.get('sort',[]) if k!='_doc']
+            if order:
+                key=lambda row:[row['_source'][k] for k in order]
+                rows=sorted((r for r in rows if 'search_after' not in body or key(r)>body['search_after']),key=key)
+            rows=rows[:body.get('size',10)]
+            return httpx.Response(200,json={'timed_out':False,'_shards':{'failed':0},'hits':{'total':{'value':total,'relation':'eq'},'hits':rows}})
         return httpx.Response(500,json={})
     return state,httpx.MockTransport(handle)
 

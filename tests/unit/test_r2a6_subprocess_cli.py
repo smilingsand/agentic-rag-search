@@ -80,8 +80,9 @@ def test_inspect_cancel_and_tamper_rejected(offline_cli):
     bad.write_bytes(b' ')
     failed = run('insert', '--kb', 'demo', '--file', str(parent/'*.md'), expected=1)
     cs = failed['change_set_id']
-    assert run('inspect', '--kb', 'demo', '--change-set', cs)['state'] == 'open'
-    assert run('cancel', '--kb', 'demo', '--change-set', cs)['state'] == 'cancelled'
+    # A failed batch closes itself, so the good file can be submitted again.
+    assert failed['released'] is True
+    assert run('inspect', '--kb', 'demo', '--change-set', cs)['state'] == 'cancelled'
     assert run('insert', '--kb', 'demo', '--file', str(good))['status'] == 'activated'
     with sqlite3.connect(root/'fake-index.sqlite3') as db:
         db.execute("UPDATE fake_indices SET documents='{}'")

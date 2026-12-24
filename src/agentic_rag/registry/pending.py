@@ -243,7 +243,8 @@ class PendingService:
                 validate_compact_scope(self.publications, repo, kb_id, request)
             payload = canonical(request)
             now = time.time_ns() // 1000
-            deadline = now + self.ttl_us
+            # Large batches need longer than the base window: one more minute per file above 60.
+            deadline = now + self.ttl_us + max(0, len(items) - 60) * 60_000_000
             db.execute("""INSERT INTO change_sets(kb_id,change_set_id,operation_id,origin,state,revision,
                 base_publication_id,base_revision,request_json,request_sha256,created_at_us,expires_at_us,replay_until_us)
                 VALUES(?,?,?,'native','open',0,?,?,?,?,?,?,?)""",

@@ -75,7 +75,7 @@ Published as Type B, the contract retains its directory identity as `terms/contr
 
 Basic retrieval searches text extracted from whole documents. BM25 ranks candidates by keyword relevance. A reader or model opens the candidates to check details. The default publication workflow has no vector chunk retrieval. [System Architecture](docs/System_Architecture_EN.md#retrieval)
 
-By default, DOCX uses lightweight text extraction, and PDF uses its existing text layer. Scans need searchable text first. Text conversion can lose page layout, table structure, column order, or images.
+HTML and DOCX extraction keeps headings and separates table cells with ` | `. PDF uses its existing text layer. Scans need searchable text first. Text conversion can lose page layout, table structure, column order, or images.
 
 <a id="workflow"></a>
 ## From source files to a current answer

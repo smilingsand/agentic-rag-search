@@ -56,7 +56,7 @@ class PublishedDocumentRepository:
         if self._operation_manifest.get() is not None:
             # Every access authenticates the live Lease, even inside one call.
             # No authorization cache survives a tool/application operation.
-            snap=self._sessions.get_session(self._kb_id,self._session_id,token=self._token)
+            snap=self._sessions._live_session(self._kb_id,self._session_id,token=self._token)
             if snap.state!='active':raise StaleQuerySession('Session is no longer active')
             for field in ('kb_id','publication_id','generation_id','session_id','lease_id',
                           'manifest_sha256','environment','namespace','pinned_head_revision'):
@@ -142,7 +142,9 @@ class PublishedDocumentRepository:
                 'source': AssetAvailability(status='available', expected_sha256=entry.version.source_sha256),
                 'markdown': AssetAvailability(status='available', expected_sha256=entry.units[0].ref.content_asset.sha256)},
             classification_status='missing')
-        self.validate_access()
+        # Inside one operation nothing was read after _entry's live check; its
+        # exit audit follows. Standalone calls keep their own closing check.
+        if self._operation_manifest.get() is None:self.validate_access()
         return result
 
     @checked

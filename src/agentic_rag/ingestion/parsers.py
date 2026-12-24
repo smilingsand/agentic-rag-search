@@ -3,10 +3,10 @@ from dataclasses import dataclass
 import hashlib
 import json
 from io import BytesIO
-from html.parser import HTMLParser
 from importlib import metadata
 from typing import Protocol
 from .c_text import extract_markdown, TextExtractionError
+from .html_text import extract_html
 
 
 @dataclass(frozen=True)
@@ -38,49 +38,16 @@ class DocumentParser(Protocol):
     def parse(self, source: SourceSnapshot) -> ParseResult: ...
 
 
-class _HTMLText(HTMLParser):
-    """Extract visible local HTML text without fetching or executing anything."""
-    _hidden = frozenset(('head', 'script', 'style', 'noscript', 'template'))
-    _breaks = frozenset(('p', 'div', 'br', 'li', 'tr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'section', 'article'))
-
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.hidden = []
-        self.parts = []
-
-    def handle_starttag(self, tag, attrs):
-        if tag in self._hidden:
-            self.hidden.append(tag)
-        elif not self.hidden and tag in self._breaks:
-            self.parts.append('\n')
-
-    def handle_endtag(self, tag):
-        if self.hidden and tag == self.hidden[-1]:
-            self.hidden.pop()
-        elif not self.hidden and tag in self._breaks:
-            self.parts.append('\n')
-
-    def handle_data(self, data):
-        if not self.hidden:
-            self.parts.append(data)
-
-
-def _html_text(content):
-    try:
-        text = content.decode('utf-8-sig')
-    except UnicodeDecodeError as exc:
-        raise TextExtractionError('HTML must be UTF-8') from exc
-    parser = _HTMLText()
-    parser.feed(text)
-    parser.close()
-    lines = [' '.join(line.split()) for line in ''.join(parser.parts).splitlines()]
-    return ('\n'.join(line for line in lines if line) + '\n').encode('utf-8')
+# Changing extraction output requires a new version, so that re-importing the same
+# file creates a new processing result. Earlier results remain valid as they are.
+LOCAL_PROCESSORS = {'markdown': ('native-markdown', '1'), 'docx-fallback': ('legacy-docx-fallback', '2'),
+                    'html-text': ('native-html-text', '2')}
 
 
 class LocalTextParser:
     """Explicit native Markdown or legacy lightweight DOCX fallback."""
     def __init__(self, profile: str):
-        if profile not in ('markdown', 'docx-fallback', 'html-text'):
+        if profile not in LOCAL_PROCESSORS:
             raise ValueError('Unknown local parser profile')
         self.profile = profile
 
@@ -88,12 +55,11 @@ class LocalTextParser:
         ext = source.extension.lower().lstrip('.')
         if (self.profile, ext) not in (('markdown', 'md'), ('docx-fallback', 'docx'), ('html-text', 'html')):
             raise TextExtractionError('Format does not match parser profile')
-        content = _html_text(source.content) if ext == 'html' else extract_markdown(source.content, ext)
+        content = extract_html(source.content) if ext == 'html' else extract_markdown(source.content, ext)
         if not content.strip():
             raise TextExtractionError('No extractable text')
         return ParseResult(content, source.sha256, hashlib.sha256(content).hexdigest(),
-                           {'md': 'native-markdown', 'docx': 'legacy-docx-fallback', 'html': 'native-html-text'}[ext],
-                           '1', hashlib.sha256(self.profile.encode('ascii')).hexdigest())
+                           *LOCAL_PROCESSORS[self.profile], hashlib.sha256(self.profile.encode('ascii')).hexdigest())
 
 
 class DoclingUnavailable(TextExtractionError):

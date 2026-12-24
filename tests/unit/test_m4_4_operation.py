@@ -28,7 +28,7 @@ def guarded():
     def load(*a):counts['manifest']+=1;return manifest
     service.resolve_session=lambda *a,**k:scope
     service.validate_scope=full
-    service.get_session=lease
+    service.get_session=service._live_session=lease
     service._publication=NS(get_manifest=load,_get_manifest_graph=load)
     repo=PublishedDocumentRepository(service,kb_id='c',session_id='s',token='synthetic-token-not-real-secret-123456')
     return NS(repo=repo,snap=snap,counts=counts,control=control)

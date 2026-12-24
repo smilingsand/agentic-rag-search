@@ -15,7 +15,7 @@ from uuid import uuid4
 
 from pydantic import ValidationError
 
-from agentic_rag.config import ConfigurationError, checked_local_path
+from agentic_rag.config import ConfigurationError, checked_local_path, lstat_or_none
 from agentic_rag.domain.contracts import AssetRef, ContractError, KBScopeViolation
 from agentic_rag.repository.paths import relative_asset
 from . import windows_io
@@ -79,9 +79,9 @@ class AssetStore:
         from agentic_rag.registry.instance_lock import require
         require(self.root)
         try:
-            checked_local_path(PROJECT_ROOT, path)
-            checked_local_path(self.root, path)
-            if path.exists() and path.is_file() and path.stat().st_nlink != 1:
+            checked_local_path(PROJECT_ROOT, path, self.root)
+            info = lstat_or_none(path)  # not a link: every component was just checked
+            if info is not None and stat.S_ISREG(info.st_mode) and info.st_nlink != 1:
                 raise AssetPathError('Hard-linked assets are not accepted')
         except ConfigurationError as exc:
             raise AssetPathError(f'Unsafe asset path or link: {exc}') from exc

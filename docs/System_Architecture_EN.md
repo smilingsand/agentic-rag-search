@@ -202,13 +202,13 @@ For an update to `service_hours.md`, the program reads the intended file and cal
 | Format | Default processing | Reading considerations |
 | --- | --- | --- |
 | Markdown (`.md`) | Native text processing | Headings can guide navigation. Numbered lines refer to stored text |
-| HTML (`.html`, Type B) | Extracts readable text and processes supported links from local HTML | Does not run page scripts or fetch link targets |
-| Word (`.docx`) | Lightweight DOCX text extraction | Readable output can differ from Word layout or tables |
+| HTML (`.html`, Type B) | Extracts readable text from local HTML. `h1`–`h6` become Markdown headings, cells in a table row are separated by ` | `, and the charset declared by the page is used. Supported links are processed as well | Does not run page scripts or fetch link targets. Merged cells are not reconstructed |
+| Word (`.docx`) | Lightweight DOCX text extraction. Heading styles become Markdown headings, cells are separated by ` | `, and text inside content controls is included | Readable output can differ from Word layout or tables. Large text without a heading style is not treated as a heading |
 | PDF (`.pdf`) | Docling reads the native text layer locally | No OCR. Page numbers, column order, tables, and images may not be preserved |
 
 Default publication passes derived Markdown to the reading tools and full-text index. Parsing can fail if no usable text is available. For scanned PDFs, prepare searchable text and verify extraction. Check the original file when layout matters.
 
-Only new or changed items need capture and parsing for ordinary Insert/Update. Other candidate items can reuse verified text. Delete selects document identities and versions to exclude without parsing the removed copies again. One document currently forms one whole-text Retrieval Unit. Readers can still navigate by line or heading.
+Only new or changed items need capture and parsing for ordinary Insert/Update. Other candidate items can reuse verified text. After an extraction upgrade, existing documents keep their earlier text until the file is submitted again with Update, even if its content is unchanged, or the KB is rebuilt with Compact. Delete selects document identities and versions to exclude without parsing the removed copies again. One document currently forms one whole-text Retrieval Unit. Readers can still navigate by line or heading.
 
 <a id="publish"></a>
 ## 6. Build and publish a candidate index
@@ -218,7 +218,7 @@ Only new or changed items need capture and parsing for ordinary Insert/Update. O
 Capture, parsing, preparation, indexing, verification, or a concurrent HEAD conflict leaves the candidate inactive. Only after verification and comparison does a transaction switch the current Publication.
 
 1. **Assemble the candidate.** Combine retained material with prepared additions and updates and exclude Delete targets. Type B pins the root scope and confirmed relationships. Save the selected versions, assets, and target Generation. Build and verification use this Manifest.
-2. **Build the full index.** Create a new physical index for the full candidate text, including unchanged documents. Default mapping is strict and indexes `text` using the standard analyzer and BM25. An update can reuse unchanged text while indexing the full collection again.
+2. **Build the full index.** Create a new physical index for the full candidate text, including unchanged documents. Default mapping is strict and indexes `text` using the standard analyzer and BM25. Its subfield `text.cjk` indexes the same text with OpenSearch's built-in `cjk` analyzer (index schema `s2`). An `s1` index published before the upgrade has only `text`. It remains searchable, and the next change to that KB moves it to `s2`. Writes are batched by document count and bytes. A single text that is too large is reported during preparation. An update can reuse unchanged text while indexing the full collection again.
 3. **Verify and seal.** Check cluster, index identity, mappings, and visible documents. After writing, refresh and read back the index and verify write protection. Compare expected and visible content and save evidence for publication. Write blocks help prevent intervening writes. The administrator still protects the service and underlying files.
 4. **Compare and switch HEAD.** Check the ChangeSet baseline and verification evidence. Only when the previous pointer matches does a SQLite transaction update the pointer and collection. Compare-and-swap (CAS) prevents an outdated baseline from overwriting a completed publication.
 
@@ -247,7 +247,7 @@ The program records the expected digest during preparation and recalculates it w
 
 A failed attempt leaves its candidate inactive and does not switch HEAD. A concurrent successful operation can have switched HEAD. If the first publication fails and none succeeds, the empty KB still has no current Publication. An existing Publication remains queryable while its resources remain healthy and verifiable.
 
-Failures can leave candidate indexes, assets, or change records. Check state, inventory, and failure stage before deciding what to do. Default one-command management provides no user-facing promise of staged recovery. [Query Validation Boundaries](QUERY_VALIDATION_BOUNDARY_EN.md)
+A failed batch is closed automatically and releases the file names it held, so the corrected files can be submitted again. A process that was killed cannot do this itself. Use `kb_admin cancel` in that case. Neither changes the current Publication, but candidate indexes or assets can remain. Check state, inventory, and failure stage before deciding what to do. Default one-command management provides no user-facing promise of staged recovery. [Query Validation Boundaries](QUERY_VALIDATION_BOUNDARY_EN.md)
 
 <a id="sessions"></a>
 ## 7. Which version a query uses
@@ -275,7 +275,7 @@ A Session pins source context. It does not automatically carry a previous chat q
 | --- | --- |
 | Build and publication | Candidate assets, complete membership, Generation, and index evidence, followed by HEAD comparison |
 | Session opening | Pins the current Publication and verifies records against sealed evidence. Resolving the current Publication through standard KB selection also runs a full verification |
-| Individual Search / Read / Find | Checks active Session and scope. Search checks the pinned index and hit ownership. Read/Find check accessed assets, versions, and source positions |
+| Individual Search / Read / Find | Checks active Session and scope. An operation records Session state once at the start and once at the end; the checks in between only read. Expiry, closing, or disabling takes effect at the next check. Search checks the pinned index and hit ownership. Read/Find check accessed assets, versions, and source positions |
 
 A successful read confirms those checks for that operation. It does not provide an inventory of untouched files or the whole cluster.
 
@@ -284,7 +284,7 @@ A successful read confirms those checks for that operation. It does not provide 
 
 ### Search for candidates worth opening
 
-BM25 ranks keyword relevance using term occurrences, how common terms are in the collection, and document length. The default OpenSearch `standard` analyzer tokenizes text for matching. Queries match analyzed terms across the full document. Language and analysis rules affect results. The current configuration has no dedicated Chinese segmentation or synonym expansion. Similar Chinese expressions such as `退费时限` and `退款期限` (refund deadline) can return different candidates. If something is missing, try the wording used in the text.
+BM25 ranks keyword relevance using term occurrences, how common terms are in the collection, and document length. The default OpenSearch `standard` analyzer tokenizes text for matching. Queries match analyzed terms across the full document. The standard analyzer splits Chinese into single characters, while the `cjk` subfield matches pairs of adjacent characters. The two scores are added, so documents containing the consecutive wording rank higher. Language and analysis rules still affect results. There is no dictionary segmentation or synonym expansion. Similar Chinese expressions such as `退费时限` and `退款期限` (refund deadline) can return different candidates. If something is missing, try the wording used in the text.
 
 Consider `退款期限` as an illustrative query. Actual candidates and ranking depend on terms and the current collection.
 
@@ -296,7 +296,7 @@ Consider `退款期限` as an illustrative query. Actual candidates and ranking 
 
 The BM25 score expresses relative relevance within this search. It does not identify the applicable contract, confirm an exact phrase, or establish a business conclusion. Read the candidates to verify figures, conditions, and exceptions.
 
-Default Query searches `text` in a published whole-document index. Search returns identity, ranking, and other locating information. Read text through the reading tools. Search terms must be nonempty and at most 1000 characters. `top_k` defaults to 5 and allows 1–20. Documents beyond this bound may still contain relevant material. Try terms closer to their wording.
+Default Query searches `text` and its `cjk` subfield in a published whole-document index, or only `text` in an older `s1` index. Search returns identity, ranking, and other locating information. Read text through the reading tools. Search terms must be nonempty and at most 1000 characters. `top_k` defaults to 5 and allows 1–20. Documents beyond this bound may still contain relevant material. Try terms closer to their wording.
 
 ### From whole-document hits to a verifiable passage
 
@@ -416,7 +416,7 @@ The following baseline uses the supplied active `configs/agent.yaml`. Program de
 
 The configured tiers raise research rounds, model attempts, tool calls, cumulative research, and cumulative run in that order to `12 / 15 / 20 / 36,000 / 56,000` and `14 / 18 / 24 / 42,000 / 62,000`. These are **cumulative limits for the run**. Extension depends on the run state, estimates, and time remaining. The configuration reserves 4,096 tokens for the answer and 512 output tokens for closing. Extension also requires at least 30 seconds remaining and does not extend research time.
 
-Research totals include closing. Run totals include research and presentation. The model API request timeout defaults to 60 seconds and can be shortened by stage limits. Unknown usage remains unknown, and budgets and estimates cannot stand in for the provider's bill. [Research Budgets and Answer Coverage](AGENT_BUDGETS_EN.md)
+Research totals include closing. Run totals include research and presentation. The model API request timeout defaults to 60 seconds and can be shortened by stage limits. A research request that fails with 429, 502, 503, or a connection failure is retried at most once. The retry counts against model attempts and elapsed time. Timeouts are not retried, to avoid paying twice. Unknown usage remains unknown, and budgets and estimates cannot stand in for the provider's bill. [Research Budgets and Answer Coverage](AGENT_BUDGETS_EN.md)
 
 ### Configuration and sensitive data
 

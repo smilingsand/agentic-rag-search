@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 function element(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}
 let busy=false,view=null,epoch=0,selected=null,readMore=false,findMore=false,lastFind=null,hasCatalog=false,canAutoOpen=true,selectedKb=null,switchTimer=null;
-const failures={SESSION_EXPIRED:'会话已过期或关闭。请重新打开知识库。',SESSION_REQUIRED:'请先打开知识库。',VIEW_CHANGED:'当前视图已改变，请重新打开知识库。',KB_NOT_AVAILABLE:'该知识库不可用。',QUERY_UNAVAILABLE:'查询或完整性校验失败。请重新打开知识库；若持续失败，请检查本地服务。',SESSION_CLOSE_FAILED:'旧会话未能安全关闭，请重试关闭后再打开。',RUN_BUSY:'已有操作正在进行，请稍后重试。',INVALID_QUERY_REQUEST:'输入无效或包含不支持的字段。',INVALID_SEARCH_QUERY:'请输入有效的正文关键词，不能使用文件路径。',INVALID_FIND_REQUEST:'请输入有效的单行字面关键词。',INVALID_DOCUMENT_POSITION:'请求的行位置无效。',CANDIDATE_NOT_AVAILABLE:'该候选已失效，请重新搜索。',CONTINUATION_NOT_AVAILABLE:'续页已失效，请重新阅读或查找。',DOCUMENT_TOO_LARGE:'文档超过当前读取限制。',READ_OUTPUT_LIMIT_EXCEEDED:'该行超过读取输出限制。',FIND_OUTPUT_LIMIT_EXCEEDED:'单个命中上下文超过输出限制。',CONNECTION_UNAVAILABLE:'连接中断。请检查服务后重新打开知识库。'};
+const failures={SESSION_EXPIRED:'会话已过期或关闭。请重新打开知识库。',SESSION_REQUIRED:'请先打开知识库。',VIEW_CHANGED:'当前视图已改变，请重新打开知识库。',KB_NOT_AVAILABLE:'该知识库不可用。',QUERY_UNAVAILABLE:'查询或完整性校验失败。请重新打开知识库；若持续失败，请检查本地服务。',SESSION_CLOSE_FAILED:'旧会话未能安全关闭，请重试关闭后再打开。',RUN_BUSY:'已有操作正在进行，请稍后重试。',INVALID_QUERY_REQUEST:'输入无效或包含不支持的字段。',INVALID_TOP_K:'返回数量必须是 1 到 20 的整数。',INVALID_READ_REQUEST:'阅读范围无效。',INVALID_SEARCH_QUERY:'请输入有效的正文关键词，不能使用文件路径。',INVALID_FIND_REQUEST:'请输入有效的单行字面关键词。',INVALID_DOCUMENT_POSITION:'请求的行位置无效。',CANDIDATE_NOT_AVAILABLE:'该候选已失效，请重新搜索。',CONTINUATION_NOT_AVAILABLE:'续页已失效，请重新阅读或查找。',DOCUMENT_TOO_LARGE:'文档超过当前读取限制。',READ_OUTPUT_LIMIT_EXCEEDED:'该行超过读取输出限制。',FIND_OUTPUT_LIMIT_EXCEEDED:'单个命中上下文超过输出限制。',CONNECTION_UNAVAILABLE:'连接中断。请检查服务后重新打开知识库。'};
 function notice(text,kind=''){const node=$($('basic-tools').open?'tools-notice':'notice');node.textContent=text;node.className=kind;}
 function controls(){
   $('kb-select').disabled=busy||!hasCatalog;$('open-kb').disabled=busy||!hasCatalog;$('open-tools').disabled=busy;
@@ -16,7 +16,9 @@ function controls(){
 }
 function clearDocument(){selected=null;readMore=false;findMore=false;lastFind=null;$('read-title').textContent='选择候选后阅读';$('document-meta').textContent='';$('read-position').textContent='';$('document-lines').replaceChildren();$('find-results').replaceChildren();$('find-summary').textContent='尚未查找。';$('find-query').value='';}
 function clearView(){epoch+=1;view=null;$('results').replaceChildren();$('result-summary').textContent='暂无搜索结果。';clearDocument();$('session-status').textContent='尚未打开会话。';controls();}
-function fail(error){canAutoOpen=false;clearView();notice(failures[error.code]||'操作未完成，请重新打开知识库。','error');}
+// These answers concern the input only; the opened session and page stay usable.
+const keepView=new Set(['INVALID_QUERY_REQUEST','INVALID_SEARCH_QUERY','INVALID_TOP_K','INVALID_READ_REQUEST','INVALID_FIND_REQUEST','INVALID_DOCUMENT_POSITION','DOCUMENT_TOO_LARGE','READ_OUTPUT_LIMIT_EXCEEDED','FIND_OUTPUT_LIMIT_EXCEEDED','CANDIDATE_NOT_AVAILABLE','CONTINUATION_NOT_AVAILABLE','RUN_BUSY']);
+function fail(error){if(keepView.has(error.code)){if($('result-summary').textContent==='正在搜索…')$('result-summary').textContent='搜索未完成，请修改后重试。';notice(failures[error.code],'error');return;}canAutoOpen=false;clearView();notice(failures[error.code]||'操作未完成，请重新打开知识库。','error');}
 async function api(action,payload){
   try{const response=await fetch('/api/query/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});const data=await response.json();$('connection').textContent='本机查询服务已连接';$('connection').className='online';if(!response.ok||data.status!=='ok'){const error=Error();error.code=data.failure_code;throw error;}return data.data;}
   catch(error){if(!error.code){error.code='CONNECTION_UNAVAILABLE';$('connection').textContent='连接不可用';$('connection').className='offline';}throw error;}
@@ -30,6 +32,23 @@ async function read(more){if(!view||!selected)return;const candidate=selected.ca
 async function find(more){if(!view||!selected)return;const candidate=selected.candidate;const options=more?lastFind:{query:$('find-query').value,case_sensitive:$('case-sensitive').checked,max_matches:Number($('max-matches').value),context_lines:Number($('context-lines').value)};if(!options)return;await work('正在字面查找并核验位置…',async current=>{const data=await api('find',{view_id:view.view_id,candidate,more,...options});if(current!==epoch||selected?.candidate!==candidate)return;lastFind=options;if(!more)$('find-results').replaceChildren();for(const match of data.matches){const item=element('article','match');item.append(element('strong','',`第 ${match.start_line} 行，第 ${match.start_column}–${match.end_column} 列：${match.matched_text}`),element('p','muted',`上下文第 ${match.context_start_line}–${match.context_end_line} 行`),element('pre','',match.context_text));$('find-results').append(item);}findMore=data.has_more;$('find-summary').textContent=data.returned_matches===0?'未找到字面匹配。':`本页 ${data.returned_matches} 个命中 · 第 ${data.match_offset+1}–${data.match_offset+data.returned_matches} 个${data.has_more?' · 游标可继续':' · 已到末尾'}`;notice('字面查找完成。');});}
 function clearAnswer(){$('ask-usage').textContent='';$('ask-answer').replaceChildren();$('ask-sources').replaceChildren();$('ask-status').textContent='';}
 const agentFailures={LLM_DEBUG_CAPTURE_UNSAFE:'本机日志目录保护检查未通过，模型请求未发送；请检查本机目录权限。',LLM_KEY_MISSING:'未配置模型密钥，请由本机管理员设置 LLM_API_KEY。',LLM_CONFIG_INVALID:'模型配置无效，请检查实际配置文件。',LLM_CONFIG_MISSING:'实际模型配置文件缺失。',AGENT_DISABLED:'AI 问答尚未启用，请联系本机管理员。',AGENT_UNAVAILABLE:'模型或证据校验失败，未返回回答。',AGENT_RUN_REJECTED:'未在预算内取得有效回答或证据；请简化问题后重试。',INVALID_QUESTION:'请输入不超过 4000 字的问题。'};
+function drawAnswer(data){
+  const cards=new Map(),paragraph=element('p');
+  for(const cite of data.sources){
+    const card=element('details','match citation');
+    card.append(element('summary','',`[${cite.citation_id}] ${cite.title} · 第 ${cite.start_line}–${cite.end_line} 行`));
+    if(cite.excerpt)card.append(element('pre','',cite.excerpt+(cite.excerpt_truncated?'\n…（片段过长，此处为节选；完整原文请用“检索与原文核对”）':'')));
+    $('ask-sources').append(card);cards.set(`[${cite.citation_id}]`,card);
+  }
+  for(const part of data.answer_text.split(/(\[[^\[\]\r\n]+\])/)){
+    const card=cards.get(part);
+    if(!card){if(part)paragraph.append(document.createTextNode(part));continue;}
+    const link=element('button','citation-link',part);link.type='button';link.title='查看原文片段';
+    link.addEventListener('click',()=>{card.open=true;card.scrollIntoView({block:'nearest'});card.children[0].focus();});
+    paragraph.append(link);
+  }
+  $('ask-answer').append(paragraph);
+}
 async function ask(){
   if(busy||!hasCatalog)return;
   const question=$('ask-question').value.trim(),answerMode=$('answer-mode').value;if(!question)return;
@@ -38,21 +57,19 @@ async function ask(){
   $('message-scroll').scrollTop=0;
   await work('Agent 正在研究所选知识库…',async current=>{
     $('ask-status').textContent='正在检索和核验证据，请稍候…';
+    const started=Date.now(),timer=setInterval(()=>{$('ask-usage').textContent=`已用时 ${Math.round((Date.now()-started)/1000)} 秒`;},1000);
     try{
       const data=await api('ask',{kb_id:$('kb-select').value,question,answer_mode:answerMode});
       if(current!==epoch)return;
       if(data.status!=='completed'){const error=Error();error.code=data.failure_code;error.stop=data.stop_reason;error.run=data.diagnostic_id;throw error;}
-      $('ask-answer').append(element('p','',data.answer_text));
-      for(const cite of data.sources){
-        const item=element('article','match');
-        item.append(element('strong','',`[${cite.citation_id}] ${cite.title} · 第 ${cite.start_line}–${cite.end_line} 行`));
-        $('ask-sources').append(item);
-      }
+      drawAnswer(data);
       $('ask-status').textContent=data.abstained?'资料不足，未生成有据结论。':data.presentation_status==='fallback'?'回答完成 · 已回退到确定性回答':(data.presentation_status==='success'||answerMode==='structured')?'回答完成 · 引用来源已核验':'回答完成 · 展示状态未确认';
       const total=data.usage?.total;
-      if(total){const parts=[];if(typeof total.llm_attempts==='number')parts.push(`模型请求 ${total.llm_attempts.toLocaleString()} 次`);if(typeof total.token_usage?.total_tokens==='number')parts.push(`Token ${total.token_usage.total_tokens.toLocaleString()}`);if(typeof total.elapsed_seconds==='number')parts.push(`用时 ${total.elapsed_seconds.toFixed(1)} 秒`);$('ask-usage').textContent=parts.join(' · ');}
+      clearInterval(timer);$('ask-usage').textContent='';
+      if(total){const parts=[];if(data.recovered_tool_errors)parts.push(`${data.recovered_tool_errors} 次检索请求被拒后已换方式重试`);if(typeof total.llm_attempts==='number')parts.push(`模型请求 ${total.llm_attempts.toLocaleString()} 次`);if(typeof total.token_usage?.total_tokens==='number')parts.push(`Token ${total.token_usage.total_tokens.toLocaleString()}`);if(typeof total.elapsed_seconds==='number')parts.push(`用时 ${total.elapsed_seconds.toFixed(1)} 秒`);$('ask-usage').textContent=parts.join(' · ');}
       notice('');
-    }catch(error){if(current!==epoch)return;$('ask-status').textContent=(agentFailures[error.code]||failures[error.code]||'问答未完成。')+(typeof error.stop==='string'&&/^[A-Z][A-Z0-9_]{0,79}$/.test(error.stop)?` 原因：${error.stop}`:'')+(typeof error.run==='string'&&/^a52-[0-9a-f]{32}$/.test(error.run)?` 诊断 ID：${error.run}`:'');notice('');}
+    }catch(error){clearInterval(timer);if(current!==epoch)return;$('ask-usage').textContent='';$('ask-status').textContent=(agentFailures[error.code]||failures[error.code]||'问答未完成。')+(typeof error.stop==='string'&&/^[A-Z][A-Z0-9_]{0,79}$/.test(error.stop)?` 原因：${error.stop}`:'')+(typeof error.run==='string'&&/^a52-[0-9a-f]{32}$/.test(error.run)?` 诊断 ID：${error.run}`:'');notice('');}
+    finally{clearInterval(timer);}
   });
 }
 $('open-tools').addEventListener('click',()=>{$('basic-tools').showModal();$('close-tools').focus();});

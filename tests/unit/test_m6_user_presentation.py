@@ -188,7 +188,8 @@ def test_http_user_projection_basic_search_and_owned_close(outcome, monkeypatch)
         assert result['presentation_status']==('success' if outcome=='good' else 'fallback')
         assert result['answer_text'].startswith('Readable user answer') if outcome=='good' else 'The guide contains' in result['answer_text']
         assert 'C999' not in result['answer_text']
-        assert set(result['sources'][0])=={'citation_id','title','start_line','end_line'}
+        assert set(result['sources'][0])=={'citation_id','title','start_line','end_line','excerpt','excerpt_truncated'}
+        assert result['sources'][0]['excerpt'] and result['sources'][0]['excerpt_truncated'] is False
         assert result['usage']['total']['llm_attempts']==5
         for private in ['research_result','raw_response','opaque-asset','session_id','artifact_sha256','SEMANTIC.json','publication_id','trace']:
             assert private not in json.dumps(result)

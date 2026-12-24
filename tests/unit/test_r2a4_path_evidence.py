@@ -22,7 +22,7 @@ def test_nested_names_keep_distinct_published_evidence(wf, platform, tmp_path):
     with platform.registry.connection() as db:
         namespace = db.execute('SELECT namespace FROM publication_environment').fetchone()[0]
     target = wf.backend.target(manifest, namespace)
-    uuid = wf.backend.io.create(target, index_spec())
+    uuid = wf.backend.io.create(target, index_spec(manifest.definition.schema_version))
     wf.backend.io.write(target, uuid, materialize(wf.pub, kb_id='c', publication_id='baseline',
                                                   generation_id=generation.generation_id))
     wf.backend.io.seal(target, uuid)

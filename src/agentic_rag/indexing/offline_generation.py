@@ -46,7 +46,7 @@ class OfflineGenerationVerifier:
                 or data['target'] != target.model_dump() or not isinstance(data['uuid'], str)
                 or not data['uuid'].strip() or data['uuid'] in ('_na_', '*')
                 or (uuid is not None and data['uuid'] != uuid)
-                or data['sealed'] is not sealed or canonical(data['mapping']) != canonical(index_spec())):
+                or data['sealed'] is not sealed or canonical(data['mapping']) != canonical(index_spec(manifest.definition.schema_version))):
             raise IndexNotVerified('Readback identity, mapping or seal differs')
         compare_documents(_materialize(manifest, self.store), data['documents'])
         definition = dict(definition=manifest.definition.model_dump(), generation=manifest.generation.model_dump())

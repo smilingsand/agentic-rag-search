@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from pathlib import Path
 import sqlite3
 
-from agentic_rag.config import ConfigurationError, checked_local_path
+from agentic_rag.config import ConfigurationError, checked_local_path, lstat_or_none
 from agentic_rag.storage_paths import PROJECT_ROOT, DEFAULT_ROOT, LEGACY_ROOT
 from . import migrations
 
@@ -22,14 +22,17 @@ class Registry:
         self.busy_timeout_ms = busy_timeout_ms
 
     def _check_path(self):
-        checked_local_path(PROJECT_ROOT, self.path)
-        if self.path not in (DEFAULT_PATH, LEGACY_PATH):
-            checked_local_path(PROJECT_ROOT / 'codex', self.path)
+        checked_local_path(PROJECT_ROOT, self.path,
+                           None if self.path in (DEFAULT_PATH, LEGACY_PATH) else PROJECT_ROOT / 'codex')
         if self.path.name != 'registry.sqlite3':
             raise ConfigurationError('Registry filename must be registry.sqlite3')
         for candidate in (self.path, *(Path(str(self.path) + suffix) for suffix in ('-journal', '-wal', '-shm'))):
-            checked_local_path(PROJECT_ROOT, candidate)
-            if candidate.exists() and candidate.stat().st_nlink != 1:
+            info = lstat_or_none(candidate)  # the shared parent directories were checked above
+            if info is None:
+                continue
+            if getattr(info, 'st_file_attributes', 0) & 0x400:
+                raise ConfigurationError('Project path cannot contain links')
+            if info.st_nlink != 1:
                 raise ConfigurationError('Registry files must not be hard-linked')
 
     @contextmanager
