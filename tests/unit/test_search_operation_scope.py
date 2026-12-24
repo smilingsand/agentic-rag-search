@@ -26,7 +26,9 @@ def pinned(guarded,monkeypatch):
     backend.url='http://127.0.0.1:9210';backend.cluster_uuid='synthetic-cluster'
     s._publication._backend=backend
     ref=MemoryRepository().ref.published.unit
-    g.repo._sessions._publication.get_manifest('c','p').entries=(NS(
+    manifest=g.repo._sessions._publication.get_manifest('c','p')
+    manifest.definition=NS(schema_version='s2')
+    manifest.entries=(NS(
         document=NS(document_id='generic-id',source_locator='guide.md'),
         version=NS(ref=ref.version,source_sha256=ref.content_asset.sha256),
         revision=NS(revision_id=ref.content_revision_id),units=(NS(ref=ref),)),)

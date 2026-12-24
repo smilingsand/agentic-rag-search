@@ -139,3 +139,76 @@ def test_empty_default_directory_can_bootstrap(default_cli):
     root.mkdir()
     assert run('new','--kb','demo')['status']=='created'
     assert (root/'registry.sqlite3').is_file() and (root/'.r2a8-isolated').is_file()
+
+
+def _open_active(root, kb_id):
+    registry, store = _production_targets(str(root))
+    pub = PublicationService(registry, store)
+    head = pub.get_head(kb_id)
+    with registry.connection() as db:
+        proof = ProductionIndexEvidence.model_validate_json(db.execute(
+            'SELECT evidence_json FROM publication_validations WHERE kb_id=? AND publication_id=?',
+            (kb_id, head.active_publication_id)).fetchone()[0])
+    sessions = SessionService.for_verified_publication(registry, store, kb_id=kb_id,
+        publication_id=proof.publication_id, generation_id=proof.generation_id, namespace=proof.namespace,
+        url='http://127.0.0.1:19208', cluster_uuid=proof.cluster_uuid, index_uuid=proof.index_uuid,
+        manifest_sha256=proof.manifest_sha256)
+    return QueryApplication.open(sessions, kb_id=kb_id, ttl_seconds=600)
+
+
+def _document_ids(app):
+    return {d.document_reference.source_path: d.document_reference.document_id
+            for d in app.repository.list_documents()}
+
+
+def test_last_document_cannot_be_deleted_and_kb_stays_usable(default_cli):
+    parent, root, _, run = default_cli
+    run('new', '--kb', 'alpha')
+    path = parent/'only.md'
+    path.write_bytes(b'# single document')
+    assert run('insert', '--kb', 'alpha', '--file', str(path))['status'] == 'activated'
+    pub = PublicationService(*_production_targets(str(root)))
+    before = pub.get_head('alpha')
+    assert 'last effective document' in run('delete', '--kb', 'alpha', '--doc_name', 'only.md', expected=2)
+    assert pub.get_head('alpha') == before
+    assert run('query', '--kb', 'alpha', '--text', 'single')['search']['total'] == 1
+    # The refused delete must not keep holding the file name.
+    path.write_bytes(b'# revised document')
+    assert run('update', '--kb', 'alpha', '--file', str(path))['status'] == 'activated'
+
+
+def test_reinserted_name_is_a_new_document_and_old_session_keeps_old_content(default_cli):
+    from agentic_rag.repository.errors import RepositoryError
+    parent, root, _, run = default_cli
+    run('new', '--kb', 'alpha')
+    a, b = parent/'a.md', parent/'b.md'
+    a.write_bytes(b'# first life')
+    b.write_bytes(b'# neighbour')
+    assert run('insert', '--kb', 'alpha', '--file', str(a), str(b))['status'] == 'activated'
+    apps = [_open_active(root, 'alpha')]
+    try:
+        old = apps[0]
+        first = _document_ids(old)['a.md']
+        old_ref = old.repository.get_document(first).document_reference
+        assert run('delete', '--kb', 'alpha', '--doc_name', 'a.md')['status'] == 'activated'
+        apps.append(_open_active(root, 'alpha'))
+        assert set(_document_ids(apps[1])) == {'b.md'}
+        with pytest.raises(RepositoryError):
+            apps[1].repository.get_markdown(first)
+        a.write_bytes(b'# second life')
+        assert run('insert', '--kb', 'alpha', '--file', str(a))['status'] == 'activated'
+        apps.append(_open_active(root, 'alpha'))
+        second = _document_ids(apps[2])['a.md']
+        assert second != first
+        assert 'second life' in apps[2].read_tool.read(second).text
+        with pytest.raises(RepositoryError):
+            apps[2].validate_reference(old_ref)
+        # Each earlier session keeps exactly the publication it was opened on.
+        assert 'first life' in old.read_tool.read(first).text
+        assert old.repository.get_document(first).document_reference == old_ref
+        assert set(_document_ids(apps[1])) == {'b.md'}
+        with pytest.raises(RepositoryError):
+            old.repository.get_markdown(second)
+    finally:
+        for app in apps:
+            app.close()

@@ -27,16 +27,18 @@ def settings(**flags):
     return AgentSettings(retrieval_strategy=dict(enabled=True,**flags))
 
 
-def test_duplicate_search_preserves_protocol_and_query_reformulation():
+def test_only_an_exact_repeat_is_a_duplicate_and_reuse_needs_a_pinned_scope():
     d,t=tools(data={'results':[], 'total':0})
     p=MockProvider([mock_response(call(args={'query':'  first   phrase  '},id='a')),
         mock_response(call(args={'query':'first phrase'},id='b')),
-        mock_response(call(args={'query':'different terminology'},id='c')),
+        mock_response(call(args={'query':'first phrase'},id='c')),
+        mock_response(call(args={'query':'different terminology'},id='d')),
         mock_response(content='Insufficient information.')])
     r=DocumentAgent(p,d,settings()).run('Private original question')
-    assert len(t.calls)==2 and [q.query for q in t.calls]==['  first   phrase  ','different terminology']
-    assert [m.tool_call_id for m in p.requests[-1].messages if m.role=='tool']==['a','b','c']
-    assert json.loads(p.requests[-1].messages[-3].content)['error']['code']=='DUPLICATE_SEARCH'
+    # This tool has no published scope to revalidate, so even the exact repeat runs again.
+    # Reuse inside a pinned scope is covered by test_search_reuse_regression.py.
+    assert [q.query for q in t.calls]==['  first   phrase  ','first phrase','first phrase','different terminology']
+    assert [m.tool_call_id for m in p.requests[-1].messages if m.role=='tool']==['a','b','c','d']
     assert r.retrieval_statistics['duplicate_queries']==1
     assert 'Private original question' not in r.model_dump_json()
 

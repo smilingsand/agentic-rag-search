@@ -206,7 +206,7 @@ Full Drop 是独立的不可逆操作。清理范围包括目标库登记历史�
 & $python -B -m agentic_rag.kb_admin cancel --kb KB_C_SAMPLE
 ```
 
-失败批次可能留下候选资产或索引。它们不参与查询，整库 Drop 时会在核对归属后一并清理。
+失败批次可能留下候选资产或索引。它们不参与查询，整库 Drop 时会在核对归属后一并清理。无法核对归属的文件不会被删除，Drop 会停下并给出它的相对路径。更多错误信息见[故障排查](KB_TOOL_DIAGNOSTIC_CN.md#maintenance)。
 
 准入、根或集群身份不明时不要盲目重试。旧发布只在原资源、状态和租约仍可核验时继续查询。先按[诊断指南](KB_TOOL_DIAGNOSTIC_CN.md)分清失败层，再决定是否另提变更或联系维护者。
 

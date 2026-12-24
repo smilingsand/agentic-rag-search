@@ -202,7 +202,7 @@ For an update to `service_hours.md`, the program reads the intended file and cal
 | Format | Default processing | Reading considerations |
 | --- | --- | --- |
 | Markdown (`.md`) | Native text processing | Headings can guide navigation. Numbered lines refer to stored text |
-| HTML (`.html`, Type B) | Extracts readable text from local HTML. `h1`–`h6` become Markdown headings, cells in a table row are separated by ` | `, and the charset declared by the page is used. Supported links are processed as well | Does not run page scripts or fetch link targets. Merged cells are not reconstructed |
+| HTML (`.html`, Type B) | Extracts readable text from local HTML. `h1`–`h6` become Markdown headings, cells in a table row are separated by ` | `, and the charset declared by the page is used. A `title` inside `<head>` is left out; a saved page without a `<head>` tag keeps it as the first line. Supported links are processed as well | Does not run page scripts or fetch link targets. Merged cells are not reconstructed |
 | Word (`.docx`) | Lightweight DOCX text extraction. Heading styles become Markdown headings, cells are separated by ` | `, and text inside content controls is included | Readable output can differ from Word layout or tables. Large text without a heading style is not treated as a heading |
 | PDF (`.pdf`) | Docling reads the native text layer locally | No OCR. Page numbers, column order, tables, and images may not be preserved |
 
@@ -386,7 +386,7 @@ These **illustrative phrasings** use the same two citations as the [refund examp
 - **Structured** lists the two judgments separately. `Standard rule: request within 14 days of purchase and provide proof of order [1]`. `Contract exception: apply the deadline explicitly set by the signed contract [2]`.
 - **User** can present them together: “Normally submit your refund request within 14 days of purchase and provide proof of order [1]. If a signed contract explicitly sets a different deadline, follow the contract [2].”
 
-CLI `--output text` is human-readable. `--output json` carries machine-readable status, sources, and usage. Output format and answer mode are separate. Web presents a subset including the answer, source titles, and line numbers.
+CLI `--output text` is human-readable. `--output json` carries machine-readable status, sources, and usage. Output format and answer mode are separate. Web presents a subset including the answer, source titles, and line numbers. Selecting a citation expands the passage that was read.
 
 | Status or field | Meaning |
 | --- | --- |

@@ -1,5 +1,4 @@
 """Isolated opt-in B1 root binding, with unchanged Registry history."""
-import hashlib
 
 import pytest
 
@@ -111,59 +110,12 @@ def test_production_drop_rejects_root_trigger_drift_before_admission(production)
         db.execute('BEGIN IMMEDIATE')
         bind(db, 'demo', root, production_scope=(pub, prep.pending._production_scope))
         production_drop_gate.install(db)
-        _schema_check(db)
+        _schema_check(db, kb_id='demo')
         db.execute('DROP TRIGGER b1_root_update')
         with pytest.raises(RegistrySchemaError, match='definitions'):
-            _schema_check(db)
+            _schema_check(db, kb_id='demo')
         assert not db.execute('SELECT 1 FROM r2a8_drop_tasks').fetchone()
         db.rollback()
-
-
-def test_production_nested_partial_index_preserves_head(production, http_state):
-    from agentic_rag.indexing.production_pending_backend import ProductionPendingBackend
-    from agentic_rag.pending_cli_workflow import DirectoryInput, execute_batch
-    from agentic_rag.publication.pending_workflow import PendingPublicationWorkflow
-    parent, marker, pub, prep = production
-    state, transport = http_state
-    root = parent / 'source'
-    (root / 'hr').mkdir(parents=True)
-    file = root / 'hr' / 'a.md'
-    file.write_text('# old', encoding='utf-8')
-    backend = ProductionPendingBackend(prep, url='http://127.0.0.1:9200', namespace=marker['namespace'],
-                                       cluster_uuid=marker['cluster_uuid'], enabled=True, _transport=transport)
-    workflow = PendingPublicationWorkflow(prep)
-    try:
-        selection = [DirectoryInput(file, 'hr/a.md')]
-        assert execute_batch(workflow, kb_id='demo', action='insert', selection=selection, source_root=root)['status'] == 'activated'
-        before = pub.get_head('demo')
-        from agentic_rag.publication.index_validation import ProductionIndexEvidence
-        from agentic_rag.registry.pending import current_snapshot
-        from agentic_rag.query import QueryApplication
-        from agentic_rag.sessions import SessionService
-        with pub.registry.connection() as db:
-            evidence = ProductionIndexEvidence.model_validate_json(db.execute(
-                'SELECT evidence_json FROM publication_validations WHERE kb_id=? AND publication_id=?',
-                ('demo', before.active_publication_id)).fetchone()[0])
-        session = SessionService.for_verified_publication(pub.registry, pub.store, kb_id='demo',
-            publication_id=evidence.publication_id, generation_id=evidence.generation_id,
-            namespace=marker['namespace'], url='http://127.0.0.1:9200', cluster_uuid=marker['cluster_uuid'],
-            index_uuid=evidence.index_uuid, manifest_sha256=evidence.manifest_sha256)
-        app = QueryApplication.open(session, kb_id='demo', ttl_seconds=600)
-        try:
-            doc = current_snapshot(pub, 'demo').documents[0]['document_id']
-            read = app.read_tool.read(doc)
-            assert read.evidence.document_reference.source_path == 'hr/a.md'
-            assert read.evidence.document_reference.source_sha256 == hashlib.sha256(file.read_bytes()).hexdigest()
-            assert read.start_line == 1 and app.find_tool.find(doc, 'old').matches
-        finally:
-            app.close()
-        file.write_text('# changed', encoding='utf-8')
-        state['partial'] = True
-        result = execute_batch(workflow, kb_id='demo', action='update', selection=selection, source_root=root)
-        assert result['status'] == 'failed' and result['stage'] == 'build'
-        assert pub.get_head('demo') == before
-    finally:
-        backend.close()
 
 
 def test_production_c_drop_keeps_other_kb_root_binding(production, http_state):

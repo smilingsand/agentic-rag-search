@@ -233,9 +233,10 @@ def _files(store,kb_id,assets,*,compact_files=()):
             if not store._safe(d/name).is_dir():raise DropError('Unsafe asset directory')
         for name in names:
             path=store._safe(d/name);relative=path.relative_to(store.root).as_posix()
-            if not relative.startswith(prefix) or (relative not in allowed and not relative.startswith(prefix+'work/')):
-                raise DropError('Unknown file in KB directory')
             info=path.lstat();content=store._read_file(path,limit=store.max_asset_bytes)
+            if not relative.startswith(prefix) or (relative not in allowed and not relative.startswith(prefix+'work/')
+                    and not store.wrote_unregistered(kb_id,relative,content)):
+                raise DropError('Unknown file in KB directory: '+relative[len(prefix):])
             files.append({'path':relative,'device':info.st_dev,'inode':info.st_ino,'size':len(content),'sha256':digest(content)})
     if not allowed.issubset({x['path'] for x in files}):raise DropError('Registered asset or claim missing')
     return sorted(files,key=lambda x:x['path']),sorted(dirs,key=lambda x:(-x.count('/'),x))

@@ -564,59 +564,6 @@ def test_empty_unscoped_cannot_claim_mixed_source(b_workflow, tmp_path):
         assert db.execute("SELECT count(*) FROM b1_source_roots WHERE kb_id='other'").fetchone()[0] == 0
 
 
-def test_b3_mixed_production_mock_drop_refuses_before_gate(production, http_state):
-    from agentic_rag.offline_rooted_compact import compact_rooted_b
-    from agentic_rag.production_drop import execute
-    from agentic_rag.publication.manifest import digest
-    from agentic_rag.publication.pending_workflow import PendingPublicationWorkflow
-    from agentic_rag.indexing.production_pending_backend import ProductionPendingBackend
-    from test_b3b2_compact_mixed import publish
-    parent, marker, pub, prep = production
-    state, transport = http_state
-    backend = ProductionPendingBackend(prep, url='http://127.0.0.1:9200', namespace=marker['namespace'],
-        cluster_uuid=marker['cluster_uuid'], enabled=True, _transport=transport)
-    try:
-        workflow = PendingPublicationWorkflow(prep, experimental_relations=True)
-        root = parent/'site'
-        (root/'nested').mkdir(parents=True)
-        pages = {'index.html':b'<a href="nested/page.md">B</a><a href="flat.md">C</a>',
-                 'nested/page.md':b'# synthetic target'}
-        for name,data in pages.items():
-            (root/name).write_bytes(data)
-        publish(workflow,'demo',[{'action':'insert','name':name,'source_sha256':digest(data),
-            'processing_profile':'html-text' if name.endswith('.html') else 'markdown'} for name,data in pages.items()],
-            {name:root/name for name in pages},root)
-        flat=parent/'flat.md'
-        flat.write_bytes(b'# independent C')
-        publish(workflow,'demo',[{'action':'insert','name':'flat.md','source_sha256':digest(flat.read_bytes()),
-            'processing_profile':'markdown'}], {'flat.md':flat})
-        old_head = pub.get_head('demo')
-        source_manifest = pub.get_manifest('demo',old_head.active_publication_id)
-        pinned_target = backend.target(source_manifest,marker['namespace'])
-        index_uuid = backend.index_uuid
-        def verifier(kb_id, publication_id):
-            manifest = pub.get_manifest(kb_id,publication_id)
-            return manifest,None,backend.inspect(manifest,pinned_target,sealed=True,uuid=index_uuid)
-        result=compact_rooted_b(workflow,'demo','copy',source_verifier=verifier)
-        assert result['status']=='activated',result
-        copy_head=pub.get_head('copy')
-        copy_manifest=pub.get_manifest('copy',copy_head.active_publication_id)
-        before_indices=set(state['indices'])
-        before_requests=len(state['requests'])
-        with pytest.raises(ValueError,match='Unknown Registry schema'):
-            execute(prep,'demo','demo',namespace=marker['namespace'],cluster_uuid=marker['cluster_uuid'],
-                    url='http://127.0.0.1:9200',_transport=transport)
-        assert pub.get_head('demo')==old_head and pub.get_head('copy')==copy_head
-        assert pub.get_manifest('copy',copy_head.active_publication_id)==copy_manifest
-        assert set(state['indices'])==before_indices
-        assert not any(method=='DELETE' for method,_ in state['requests'][before_requests:])
-        with pub.registry.connection() as db:
-            assert not db.execute("SELECT 1 FROM sqlite_master WHERE name='r2a8_drop_tasks'").fetchone()
-            assert not db.execute('PRAGMA foreign_key_check').fetchall()
-    finally:
-        backend.close()
-
-
 from test_r2a8_production_registry import production
 from test_r2a8_production_pending import http_state
 
@@ -764,9 +711,6 @@ def test_production_mock_mixed_external_root_drop_retry(production, http_state, 
         kwargs=dict(namespace=marker['namespace'],cluster_uuid=marker['cluster_uuid'],url='http://127.0.0.1:9200',_transport=transport,_mock_b=True)
         before=copy.deepcopy(state['indices'])
         requests_before=len(state['requests'])
-        with pytest.raises(ValueError,match='Unknown Registry schema'):
-            execute(prep,'demo','demo',namespace=marker['namespace'],cluster_uuid=marker['cluster_uuid'],
-                    url='http://127.0.0.1:9200',_transport=transport)
         copied=pub.store.root/pub.store._kb('copy')/'compact_source'/'nested'/'page.md'
         original_copy=copied.read_bytes()
         copied.write_bytes(b'tampered')

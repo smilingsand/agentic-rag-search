@@ -9,7 +9,7 @@
 | 从网页或命令行查询，理解引用和回答状态 | [用户手册](User_Manual_CN.md) | 查询和问答用户 |
 | 查某条命令的参数和示例 | [CLI 命令速查](CLI_Command_Reference_CN.md) | 命令行用户、管理员 |
 | 更新或删除资料、复制新库、清理旧库 | [知识库维护](KB_ADMIN_WORKFLOW_CN.md) | 管理员 |
-| 处理连不上、选不到库、搜不到或答不全 | [故障排查](KB_TOOL_DIAGNOSTIC_CN.md) | 试用用户、管理员 |
+| 处理连不上、导入失败、选不到库、搜不到或答不全 | [故障排查](KB_TOOL_DIAGNOSTIC_CN.md) | 试用用户、管理员 |
 | 了解组件、发布机制与部署边界 | [系统架构](System_Architecture_CN.md) | 技术评估者、维护者 |
 | 修改本机连接、模型设置或查询配置 | [配置说明](../configs/README_CN.md) | 安装者、管理员 |
 | 了解未来候选功能、应用场景和验证边界 | [后续发展方向](PROPOSED_FEATURES_CN.md) | 项目协作者、技术评估者 |

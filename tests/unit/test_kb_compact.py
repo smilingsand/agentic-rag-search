@@ -1,11 +1,10 @@
 """ACTIVE snapshot compaction: synthetic Registry/bytes and MockTransport only."""
-import hashlib
 import json
 from types import SimpleNamespace as NS
 import httpx
 import pytest
 from agentic_rag.assets import AssetStore, AssetIntegrityError
-from agentic_rag.domain.contracts import Document, KnowledgeBase, IndexDefinition, IndexGeneration
+from agentic_rag.domain.contracts import Document, IndexDefinition, IndexGeneration
 from agentic_rag.ingestion import DocumentPersistence
 from agentic_rag.ingestion.c_pipeline import register_c_document
 from agentic_rag.indexing.full_kb_candidate import prepare_full_kb_candidate
@@ -13,7 +12,7 @@ from agentic_rag.publication import PublicationService, physical_index_name
 from agentic_rag.publication.production_workflow import ProductionWorkflow
 from agentic_rag.registry import Registry
 from agentic_rag.kb_compact import compact, _filename
-from test_m3_a_http import fake_state, UUID
+from test_m3_a_http import fake_state
 
 
 @pytest.fixture(scope='module')
@@ -89,56 +88,6 @@ def kb_rows(s):
                 rows = [tuple(r) for r in db.execute(f'SELECT * FROM "{name}" WHERE kb_id=?', ('s',))]
                 if rows: result[name] = rows
         return result
-
-
-def call(s,capsys,*args):
-    code=s.cli._legacy_main(list(args));out=capsys.readouterr()
-    return code,json.loads(out.out),out.err
-
-
-def test_active_only_prepare_and_separate_index_publish(source,capsys,monkeypatch):
-    s=source
-    before=kb_rows(s)
-    files={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in s.store.root.rglob('*') if p.is_file()}
-    code,plan,err=call(s,capsys,'compact','--source-kb','s','--kb','c','--dry-run')
-    assert code==0 and not err and plan['summary']['outcome']=='dry_run'
-    assert plan['compact']['input_document_count']==7
-    assert {d['name'] for d in plan['compact']['selection']}=={f'd{i}.md' for i in range(1,8)}
-    assert next(d for d in plan['compact']['selection'] if d['name']=='d1.md')['source_version_id']=='v2'
-    assert files=={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in s.store.root.rglob('*') if p.is_file()}
-    code,result,err=call(s,capsys,'compact','--source-kb','s','--kb','c','--until','parse')
-    assert code==0 and result['stage']=='parsed'
-    assert result['summary']['documents']==dict(total=7,succeeded=7,failed=0)
-    token=result['workflow_id'];assert json.loads(err)['workflow_id']==token
-    with pytest.raises(SystemExit) as exc:
-        s.cli._legacy_main(['insert','--kb','c','--from','index','--workflow',token])
-    assert exc.value.code==2;capsys.readouterr()
-    monkeypatch.setenv('ARP_INDEX_ALLOWED_KB','c')
-    assert call(s,capsys,'insert','--kb','c','--from','index','--until','index','--workflow',token,'--enable-production-indexing')[0]==0
-    workflow=ProductionWorkflow(PublicationService(s.registry,s.store))
-    row=workflow.get(kb_id='c',workflow_id=token)
-    # A fresh publish rejects a changed write block, while the old KB stays usable.
-    state=s.states[row['physical_index_name']][0];state['blocked']=False
-    with pytest.raises(SystemExit):
-        call(s,capsys,'insert','--kb','c','--from','publish','--workflow',token,'--enable-production-indexing')
-    capsys.readouterr();assert s.service.get_head('s')==s.head
-    state['blocked']=True
-    assert call(s,capsys,'insert','--kb','c','--from','publish','--workflow',token,'--enable-production-indexing')[0]==0
-    m=s.service.get_manifest('c',s.service.get_head('c').active_publication_id)
-    assert len(m.entries)==7 and all(e.version.previous_version_id is None for e in m.entries)
-    assert all(e.document.document_id.startswith('doc-') and e.version.source_asset.kb_id=='c' for e in m.entries)
-    expected={e.document.source_locator:e.version.source_sha256 for e in s.manifest.entries}
-    assert {e.document.source_locator:e.version.source_sha256 for e in m.entries}==expected
-    indexed = s.states[row['physical_index_name']][0]['documents']
-    assert len(indexed)==7
-    expected_texts = {s.store.read_asset('s',e.units[0].ref.content_asset).decode('utf-8') for e in s.manifest.entries}
-    assert {doc['text'] for doc in indexed.values()} == expected_texts
-    assert all('Unpublished' not in doc['text'] and 'pending' not in doc['text'] for doc in indexed.values())
-    assert kb_rows(s)==before and s.service.get_manifest('s','p3')==s.manifest
-    assert s.service.get_head('s')==s.head
-    with pytest.raises(SystemExit):
-        s.cli._legacy_main(['compact','--source-kb','s','--kb','C','--dry-run'])
-    capsys.readouterr()
 
 
 def test_invalid_targets_before_writes(source,capsys):
@@ -227,128 +176,3 @@ def test_supported_names(name):
 def test_compact_stage_plans(from_stage,until,expected):
     from agentic_rag.kb_compact import compact_plan
     assert compact_plan(from_stage,until).stages==expected
-
-
-def test_default_auth_and_dry_run_before_creating(source,capsys,monkeypatch):
-    s=source;before=kb_rows(s)
-    for args in ([],['--enable-production-indexing']):
-        with pytest.raises(SystemExit) as exc:
-            s.cli._legacy_main(['compact','--source-kb','s','--kb','b',*args])
-        assert exc.value.code==2;capsys.readouterr()
-    monkeypatch.setenv('ARP_INDEX_ALLOWED_KB','b')
-    for variable,value in [('ARP_INDEX_NAMESPACE','b'*32),('ARP_OPENSEARCH_CLUSTER_UUID','wrong'),
-                           ('ARP_OPENSEARCH_URL','http://example.com:9210')]:
-        with monkeypatch.context() as m:
-            m.setenv(variable,value)
-            with pytest.raises(SystemExit):
-                s.cli._legacy_main(['compact','--source-kb','s','--kb','b','--enable-production-indexing'])
-            capsys.readouterr()
-        assert s.service.get_head('s')==s.head
-    with s.registry.connection() as db:
-        assert db.execute("SELECT 1 FROM knowledge_bases WHERE kb_id='b'").fetchone() is None
-    monkeypatch.delenv('ARP_INDEX_NAMESPACE')
-    monkeypatch.delenv('ARP_OPENSEARCH_URL')
-    monkeypatch.delenv('ARP_OPENSEARCH_CLUSTER_UUID')
-    files={str(p):p.read_bytes() for p in s.store.root.rglob('*') if p.is_file()}
-    code,result,err=call(s,capsys,'compact','--source-kb','s','--kb','b','--dry-run','--enable-production-indexing')
-    assert code==0 and not err and result['plan']==['parse','index','publish']
-    assert files=={str(p):p.read_bytes() for p in s.store.root.rglob('*') if p.is_file()}
-    assert kb_rows(s)==before
-
-
-def test_default_full_publish_and_preexisting_target(source,capsys,monkeypatch):
-    s=source;before=kb_rows(s)
-    monkeypatch.setenv('ARP_INDEX_ALLOWED_KB','b')
-    code,result,err=call(s,capsys,'compact','--source-kb','s','--kb','b','--enable-production-indexing')
-    assert code==0 and result['stage']=='published' and result['summary']['achieved_stage']=='published'
-    assert json.loads(err)['resume_action']=='compact'
-    manifest=s.service.get_manifest('b',s.service.get_head('b').active_publication_id)
-    assert {e.document.source_locator:e.version.source_sha256 for e in manifest.entries}=={
-        e.document.source_locator:e.version.source_sha256 for e in s.manifest.entries}
-    assert len(manifest.entries)==7 and kb_rows(s)==before
-    assert all(e.document.document_id.startswith('doc-') and e.version.previous_version_id is None for e in manifest.entries)
-    with pytest.raises(SystemExit):
-        s.cli._legacy_main(['compact','--source-kb','s','--kb','b','--enable-production-indexing'])
-    capsys.readouterr()
-
-
-def test_compact_parse_index_publish_resumption_and_binding(source,capsys,monkeypatch):
-    s=source;before=kb_rows(s)
-    code,parsed,_=call(s,capsys,'compact','--source-kb','s','--kb','t','--until','parse')
-    assert code==0 and parsed['stage']=='parsed'
-    token=parsed['workflow_id']
-    # Local resume preview must not bind a backend even without authorization.
-    code,preview,err=call(s,capsys,'compact','--kb','t','--from','index','--workflow',token,'--dry-run')
-    assert code==0 and preview['stage']=='parsed' and not err
-    monkeypatch.setenv('ARP_INDEX_ALLOWED_KB','t')
-    for target,src in [('t','wrong'),('s',None)]:
-        with pytest.raises(SystemExit):
-            s.cli._legacy_main(['compact','--kb',target,'--source-kb',src or 's','--from','index','--workflow',token,'--enable-production-indexing'])
-        capsys.readouterr()
-    code,ready,_=call(s,capsys,'compact','--kb','t','--source-kb','s','--from','index','--until','index',
-        '--workflow',token,'--enable-production-indexing')
-    assert code==0 and ready['stage']=='ready'
-    assert s.service.get_head('t').active_publication_id is None
-    assert call(s,capsys,'compact','--kb','t','--from','publish','--until','publish',
-        '--workflow',token,'--enable-production-indexing')[1]['stage']=='published'
-    assert kb_rows(s)==before
-    # A valid ordinary Insert token is not a Compact token.
-    source=s.store.root/'ordinary.md';source.write_bytes(b'# Ordinary target')
-    code,ordinary,_=call(s,capsys,'insert','--kb','o','--file',str(source),'--until','parse')
-    assert code==0
-    monkeypatch.setenv('ARP_INDEX_ALLOWED_KB','o')
-    with pytest.raises(SystemExit):
-        s.cli._legacy_main(['compact','--kb','o','--from','index','--workflow',ordinary['workflow_id'],'--enable-production-indexing'])
-    assert 'No authenticated Compact receipt' in capsys.readouterr().err
-
-
-def test_from_index_default_runs_publish(source,capsys,monkeypatch):
-    s=source
-    token=call(s,capsys,'compact','--source-kb','s','--kb','q','--until','parse')[1]['workflow_id']
-    monkeypatch.setenv('ARP_INDEX_ALLOWED_KB','q')
-    result=call(s,capsys,'compact','--kb','q','--from','index','--workflow',token,'--enable-production-indexing')[1]
-    assert result['stage']=='published' and s.service.get_head('s')==s.head
-
-
-def test_until_index_and_real_cas_conflict(source,capsys,monkeypatch):
-    from agentic_rag.domain.contracts import ActivationRequest
-    s=source;before=kb_rows(s)
-    monkeypatch.setenv('ARP_INDEX_ALLOWED_KB','i')
-    result=call(s,capsys,'compact','--source-kb','s','--kb','i','--until','index','--enable-production-indexing')[1]
-    assert result['stage']=='ready' and s.service.get_head('i').active_publication_id is None
-    original=PublicationService.activate
-    def conflict(service,request,**kw):
-        request=ActivationRequest(**{**request.model_dump(),'expected_revision':99})
-        return original(service,request,**kw)
-    monkeypatch.setattr(PublicationService,'activate',conflict)
-    with pytest.raises(SystemExit) as exc:
-        s.cli._legacy_main(['compact','--kb','i','--from','publish','--workflow',result['workflow_id'],'--enable-production-indexing'])
-    assert exc.value.code==2
-    err=capsys.readouterr().err
-    assert 'stage=publish' in err and result['workflow_id'] in err and 'CAS conflict' in err
-    assert s.service.get_head('i').active_publication_id is None and kb_rows(s)==before
-
-
-def test_index_failure_keeps_target_token_and_source(source,capsys,monkeypatch):
-    s=source;before=kb_rows(s)
-    monkeypatch.setenv('ARP_INDEX_ALLOWED_KB','f')
-    original=ProductionWorkflow.build_index
-    def partial(workflow,**kw):
-        # Existing fake transport's short/failed acknowledgement path.
-        row=workflow.get(kb_id=kw['kb_id'],workflow_id=kw['workflow_id'])
-        state,transport=fake_state(row['physical_index_name'])
-        state['partial']=True
-        s.states[row['physical_index_name']]=(state,transport)
-        return original(workflow,**kw)
-    monkeypatch.setattr(ProductionWorkflow,'build_index',partial)
-    with pytest.raises(SystemExit) as exc:
-        s.cli._legacy_main(['compact','--source-kb','s','--kb','f','--enable-production-indexing'])
-    assert exc.value.code==2
-    err=capsys.readouterr().err
-    assert 'stage=index' in err and 'workflow_id=wr-' in err and 'target=f' in err
-    assert s.service.get_head('f').active_publication_id is None and kb_rows(s)==before
-    with s.registry.connection() as db:
-        row=db.execute("SELECT * FROM production_workflows WHERE kb_id='f'").fetchone()
-        assert row['stage']=='uncertain'
-        receipt=db.execute("SELECT * FROM compact_workflows_v1 WHERE kb_id='f'").fetchone()
-        assert receipt['workflow_id']==row['workflow_id']

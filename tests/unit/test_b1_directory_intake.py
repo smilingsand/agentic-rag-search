@@ -431,7 +431,6 @@ def test_offline_file_mode_html_keeps_flat_identity(wf, platform, tmp_path, caps
         app.close()
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason='Production Drop of a B Root KB remains unsupported')
 def test_production_nested_default_subprocess(default_cli):
     from agentic_rag.kb_storage import _production_targets
     from agentic_rag.publication.service import PublicationService

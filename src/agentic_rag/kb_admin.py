@@ -265,6 +265,9 @@ def _main(argv=None, *, pending_workflow_factory=None, bound_instance=False, _pu
                 raise ValueError('drop no longer accepts --confirm; use interactive confirmation or --force')
             if not args.dry_run and not args.force and not sys.stdin.isatty():
                 raise ValueError('drop requires an interactive terminal or --force')
+            if args.dry_run and args.offline_test:
+                from .offline_cli import require_quiescent
+                require_quiescent(args.storage_root)
         if args.source_kb_name is not None and args.action != 'compact':
             raise ValueError('--source_kb_name is only valid for compact')
         if args.action == 'delete':

@@ -71,7 +71,7 @@ The startup steps assume OpenSearch is ready. If you or your administrator alrea
 docker run -d --name rag-demo-opensearch -p 127.0.0.1:9210:9200 -v rag-demo-opensearch-data:/usr/share/opensearch/data -e "discovery.type=single-node" -e "DISABLE_INSTALL_DEMO_CONFIG=true" -e "DISABLE_SECURITY_PLUGIN=true" -e "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m" opensearchproject/opensearch:latest
 ```
 
-This starts one OpenSearch node. OpenSearch Dashboards is optional. A single node still belongs to a cluster and has a cluster UUID. The named volume keeps indexes and cluster data. Docker downloads the image if it is missing. This example uses the official `latest` tag. The project has yet to verify this Docker deployment or a range of OpenSearch versions, so compatibility with the newest image is unconfirmed. If you have a version verified with this project, use its specific tag. [OpenSearch installation with Docker](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/docker/)
+This starts one OpenSearch node. OpenSearch Dashboards is optional. A single node still belongs to a cluster and has a cluster UUID. The named volume keeps indexes and cluster data. Docker downloads the image if it is missing. This example uses the official `latest` tag. The project has yet to verify this exact Docker command or a wider range of OpenSearch versions, so compatibility with the newest image is unconfirmed. KB creation, updates, queries, Compact, and Drop have been run against OpenSearch 2.19.0. To reduce version differences, replace `latest` with `2.19.0`. [OpenSearch installation with Docker](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/docker/)
 
 Give the container time to start. Use `docker ps -a` to check its status and `docker logs --tail 50 rag-demo-opensearch` for its logs. If the port is taken, choose another local port and update the command and address below. If names conflict, verify and reuse your own demo or choose separate names for a new container and volume. Preserve existing containers and data.
 
@@ -174,7 +174,7 @@ Check that `status` is `created`. This creates an empty KB. Submit files after s
 & $python -B -m agentic_rag.kb_admin list-docs --kb KB_C_SAMPLE
 ```
 
-A successful publication returns `status=activated` and `stage=published`. In the status output, `active_publication_id` should match the `publication_id` returned by the operation, and `head_revision` records the revision of the current Publication pointer. The inventory should contain three documents. If Insert fails, check the failure stage, file paths, and OpenSearch binding.
+A successful publication returns `status=activated` and `stage=published`. In the status output, `active_publication_id` should match the `publication_id` returned by the operation, and `head_revision` records the revision of the current Publication pointer. The inventory should contain three documents. If Insert fails, use `items` to see which file failed, then check file paths and OpenSearch binding. One failed file stops the whole batch from being published. When the result shows `released=true`, fix the problem and run the same command again.
 
 <a id="publish-b"></a>
 ## 4. Optional: Publish a Type B local website directory
@@ -285,7 +285,7 @@ if (-not (Test-Path -LiteralPath '.\configs\llm.config.toml')) {
 notepad.exe .\configs\llm.config.toml
 ```
 
-Under `[api]`, set `provider`, `base_url`, and `model` for the compatible Chat Completions service you verified. Then set `enabled` at the top of the file to `true`. Verify the template values against your service. The key comes from `LLM_API_KEY`. Keep it out of the model TOML and do not share it. Set it in the project's local `.env` or enter it without echo in the PowerShell window that will run CLI or start Web.
+Under `[api]`, set `provider`, `base_url`, and `model` for the compatible Chat Completions service you verified. `provider` is only a label, so any service name works. Then set `enabled` at the top of the file to `true`. Verify the template values against your service. The key comes from `LLM_API_KEY`. Keep it out of the model TOML and do not share it. Set it in the project's local `.env` or enter it without echo in the PowerShell window that will run CLI or start Web.
 
 ```powershell
 $secretInput = Read-Host '输入模型 API 密钥' -AsSecureString
@@ -313,6 +313,7 @@ In the browser, select a KB and choose `Structured` or `User` under `Answer mode
 | OpenSearch connection fails or the UUID differs | Verify the isolated instance and port, loopback base address, UUID, and process environment in the current window. Consult the administrator if the binding differs |
 | An administrator can see the empty KB but Web cannot select it | `created` indicates an empty KB. Confirm Insert reports `activated` and status has an `active_publication_id` |
 | Ingestion or publication fails | Check Markdown, DOCX, or PDF for Type C. Type B also allows HTML. PDF extraction uses the existing text layer. Scans need searchable text first |
+| Importing again reports an unfinished change | The last import was interrupted. Make sure no import is running, run `kb_admin cancel --kb KB_ID`, then import again |
 | Search misses newly added material | Check publication status, reopen the query Session, and try words used in the source |
 | Source text is readable but Ask is unavailable | Check that the model is enabled and that the endpoint, model name, and process key are set. Record the failure message and diagnostic ID |
 | The model misses a contract condition | Verify that the contract was published, then check source text one condition at a time. Try narrowing the question. Time or tool budgets can also end the research early |

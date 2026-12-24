@@ -49,6 +49,9 @@ class _HTMLText(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.hidden = []
+        self.head = False          # an explicit <head> hides its title, as it always has
+        self.title = None          # title of a page saved without <head>; later ones belong to icons
+        self.in_title = False
         self.parts = []            # finished document text
         self.rows = []             # one list of cells for each open table row
         self.tables = []           # number of open rows outside each open table
@@ -89,9 +92,14 @@ class _HTMLText(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         if tag in _HIDDEN:
+            if (tag == 'title' and not self.head and not self.hidden and self.title is None
+                    and not ''.join(self.parts).strip()):
+                self.title, self.in_title = [], True
             self.hidden.append(tag)
         elif self.hidden:
             return
+        elif tag == 'head':
+            self.head = True
         elif tag in _HEADINGS:
             self._close_heading()
             self.heading = (_HEADINGS[tag], [])
@@ -115,6 +123,7 @@ class _HTMLText(HTMLParser):
         if self.hidden:
             if tag == self.hidden[-1]:
                 self.hidden.pop()
+                self.in_title = False
         elif tag in _HEADINGS:
             self._close_heading()
         elif tag == 'tr':
@@ -129,7 +138,9 @@ class _HTMLText(HTMLParser):
             self._target.append(' ' if self.heading is not None else '\n')
 
     def handle_data(self, data):
-        if not self.hidden:
+        if self.in_title:
+            self.title.append(data.replace('\0', ''))
+        elif not self.hidden:
             data = data.replace('\0', '')
             # Source line wrapping inside a cell is not a visible line break.
             self._target.append(' '.join(data.splitlines()) if isinstance(self._target, _Cell) else data)
@@ -139,6 +150,8 @@ class _HTMLText(HTMLParser):
         while self.rows:
             self._close_row()
         lines = [' '.join(line.split()) for line in ''.join(self.parts).splitlines()]
+        if any(lines) and self.title:  # a title alone is not page content
+            lines.insert(0, _flat(self.title))
         # Only real heading elements carry the NUL marker; visible text that
         # merely starts with "#" must not become a section.
         return '\n'.join(line[1:] if line.startswith('\0') else escape_heading_marks(line) for line in lines if line)

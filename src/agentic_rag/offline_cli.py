@@ -218,6 +218,14 @@ def compact(value, source_kb, target_kb, *, dry_run=False, target_name=None, exp
     return compact_workflow(w, source_kb, target_kb, dry_run=dry_run, target_name=target_name)
 
 
+def require_quiescent(value):
+    """Refuse a preview before any connection can recover or remove a journal."""
+    root = root_path(value)
+    for name in ('registry.sqlite3', 'fake-index.sqlite3'):
+        if any((root / (name + suffix)).exists() for suffix in ('-journal', '-wal', '-shm')):
+            raise ValueError('Preview requires quiescent SQLite files without journal sidecars')
+
+
 def drop_preview(value, kb_id, confirm):
     """Read-only inventory; this is not authorization or an executable drop plan."""
     from agentic_rag.domain.contracts import AssetRef
@@ -233,10 +241,8 @@ def drop_preview(value, kb_id, confirm):
     registry._check_path()
     if not registry.path.is_file():
         raise ValueError('Synthetic Registry missing')
+    require_quiescent(value)
     fake = PersistentFakeIndex(root)
-    for path in (registry.path, fake.path):
-        if any(Path(str(path) + suffix).exists() for suffix in ('-journal', '-wal', '-shm')):
-            raise ValueError('Preview requires quiescent SQLite files without journal sidecars')
     with sqlite3.connect(registry.path.as_uri() + '?mode=ro&immutable=1', uri=True) as db:
         db.row_factory = sqlite3.Row
         db.execute('PRAGMA query_only=ON')

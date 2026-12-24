@@ -22,6 +22,19 @@ from test_m6_user_presentation import Presenter
 from test_read_failure_diagnostics import MemoryTrace
 
 
+@pytest.fixture(autouse=True)
+def pinned_budget(monkeypatch):
+    """Exercise the continuation rules alone, whatever configs/agent.yaml enables.
+
+    Budget packages can close research earlier; test_budget_package.py covers them.
+    """
+    from agentic_rag.agent import models
+    settings=models.load_agent_settings().model_copy(update=dict(
+        budget_packages=models.BudgetPackagesSettings(),max_total_tokens=30000,max_run_total_tokens=50000,
+        max_output_tokens=2048,max_llm_rounds=10,max_llm_attempts=12,max_tool_calls=16))
+    monkeypatch.setattr(models,'load_agent_settings',lambda *a,**k:settings)
+
+
 class FourDocuments:
     def __init__(self):
         self.active=True

@@ -71,7 +71,7 @@ $python = (Resolve-Path -LiteralPath '.\.venv\Scripts\python.exe').Path
 docker run -d --name rag-demo-opensearch -p 127.0.0.1:9210:9200 -v rag-demo-opensearch-data:/usr/share/opensearch/data -e "discovery.type=single-node" -e "DISABLE_INSTALL_DEMO_CONFIG=true" -e "DISABLE_SECURITY_PLUGIN=true" -e "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m" opensearchproject/opensearch:latest
 ```
 
-这里只启动一个 OpenSearch 节点，无需 OpenSearch Dashboards。即使只有一个节点，服务仍称为集群（cluster），并有自己的集群 UUID。命名卷会保存索引和集群数据。若本机没有该镜像，Docker 会联网下载。示例使用官方的 `latest` 标签，项目尚未实测这套 Docker 部署或 OpenSearch 版本范围，不能保证最新镜像兼容。已有在本项目中验证过的版本时，可把 `latest` 换成确定的版本标签。参见 [OpenSearch Docker 安装与配置](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/docker/)。
+这里只启动一个 OpenSearch 节点，无需 OpenSearch Dashboards。即使只有一个节点，服务仍称为集群（cluster），并有自己的集群 UUID。命名卷会保存索引和集群数据。若本机没有该镜像，Docker 会联网下载。示例使用官方的 `latest` 标签，项目尚未逐条实测这套 Docker 命令或更大的 OpenSearch 版本范围，不能保证最新镜像兼容。项目在 OpenSearch 2.19.0 上实际完成过建库、更新、查询、Compact 和 Drop，想减少版本差异可把 `latest` 换成 `2.19.0`。参见 [OpenSearch Docker 安装与配置](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/docker/)。
 
 容器启动需要一些时间。可用 `docker ps -a` 查看状态，用 `docker logs --tail 50 rag-demo-opensearch` 查看这个演示容器的日志。若端口冲突，选择未使用的本机端口，并同步修改命令和下文的地址。若名称冲突，先确认并复用自己的演示实例，或给新演示选择独立的容器名和卷名，保留原容器和数据。
 
@@ -174,7 +174,7 @@ source_data/
 & $python -B -m agentic_rag.kb_admin list-docs --kb KB_C_SAMPLE
 ```
 
-发布成功时 `status` 为 `activated`、`stage` 为 `published`。状态中的 `active_publication_id` 应与发布结果的 `publication_id` 对应，`head_revision` 表示当前发布的修订号。清单应有 3 份文档。若 Insert 失败，先查看失败阶段，再检查文件路径和 OpenSearch 绑定。
+发布成功时 `status` 为 `activated`、`stage` 为 `published`。状态中的 `active_publication_id` 应与发布结果的 `publication_id` 对应，`head_revision` 表示当前发布的修订号。清单应有 3 份文档。若 Insert 失败，先看 `items` 里是哪份文件出错，再检查文件路径和 OpenSearch 绑定。一份失败，整批都不发布；结果中 `released=true` 时，修正后重新运行同一条命令即可。
 
 <a id="publish-b"></a>
 ## 4. 可选：发布 B 类本地网站目录
@@ -287,7 +287,7 @@ if (-not (Test-Path -LiteralPath '.\configs\llm.config.toml')) {
 notepad.exe .\configs\llm.config.toml
 ```
 
-按服务方确认的兼容 Chat Completions 设置填写 `[api]` 下的 `provider`、`base_url` 和 `model`，核对后把文件顶部的 `enabled` 改为 `true`。模板值需按实际服务核实。密钥从 `LLM_API_KEY` 读取，请勿把它放进模型 TOML 或分享给他人。可在项目本地 `.env` 中配置，或者在即将运行 CLI 或启动 Web 的同一 PowerShell 窗口隐蔽输入。
+按服务方确认的兼容 Chat Completions 设置填写 `[api]` 下的 `provider`、`base_url` 和 `model`（`provider` 只是服务标签，可填任意兼容服务的名字），核对后把文件顶部的 `enabled` 改为 `true`。模板值需按实际服务核实。密钥从 `LLM_API_KEY` 读取，请勿把它放进模型 TOML 或分享给他人。可在项目本地 `.env` 中配置，或者在即将运行 CLI 或启动 Web 的同一 PowerShell 窗口隐蔽输入。
 
 ```powershell
 $secretInput = Read-Host '输入模型 API 密钥' -AsSecureString
@@ -315,6 +315,7 @@ Remove-Variable -Name secretInput
 | OpenSearch 连接失败、UUID 不一致 | 确认独立实例已运行及端口正确，核对回环根地址、集群 UUID 和当前窗口的进程变量；绑定不一致时联系管理员 |
 | 管理员查得到空库，但网页选不到 | `created` 只表示空库；核对 Insert 是否为 `activated`、状态是否已有 `active_publication_id` |
 | 上传后解析或发布失败 | C 类检查 Markdown、DOCX、PDF 类型；B 类还可有 HTML。PDF 抽取已有文本层，扫描件需先准备可搜索文字 |
+| 再次导入时提示已有未完成的变更 | 上次导入被中途关掉。确认没有导入在运行，再执行 `kb_admin cancel --kb 库ID`，然后重新导入 |
 | 搜索不到新内容 | 核对发布状态，重新打开查询会话，尝试原文实际使用的词 |
 | 能读原文，但问答不可用 | 核对模型启用状态、端点、模型名和当前进程密钥；记录失败提示和诊断 ID |
 | 模型回答遗漏合同条件 | 核对库里是否发布合同，结合正文逐项检查；可缩小问题范围。时间和工具预算也可能提前结束研究 |

@@ -170,7 +170,7 @@ def create_kb(registry, store, *, kb_id, kb_type=None, namespace=None, require_n
         repo = CoreRepositories(db)
         if require_new and any(row[0].casefold() == kb_id.casefold() for row in
                               db.execute('SELECT kb_id FROM knowledge_bases')):
-            raise RegistryConflict('Compact target KB already exists or has a case-insensitive ID collision')
+            raise RegistryConflict('KB ID already exists, or differs from an existing one only in letter case')
         existing = db.execute('SELECT * FROM knowledge_bases WHERE kb_id=?', (kb_id,)).fetchone()
         if existing is None:
             if target.exists():

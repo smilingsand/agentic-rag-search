@@ -181,10 +181,10 @@ def test_delete_cli_confirmation(targets, capsys):
     create_kb(registry, store, kb_id='A', kb_type='C', namespace='a' * 32)
     root = str(store.root)
     with pytest.raises(SystemExit):
-        main(['drop', '--storage-root', root, '--kb', 'A', '--confirm', 'B'])
+        main(['drop', '--storage-root', root, '--kb', 'A', '--confirm', 'A'])
     with pytest.raises(SystemExit):
         main(['drop', '--storage-root', root, '--kb', 'A'])
-    assert main(['drop', '--storage-root', root, '--kb', 'A', '--confirm', 'A']) == 0
+    assert main(['drop', '--storage-root', root, '--kb', 'A', '--force']) == 0
     assert json.loads(capsys.readouterr().out)['status'] == 'deleted'
 
 

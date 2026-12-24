@@ -44,7 +44,19 @@ def test_html_definition_lists_and_options_are_separated():
     '<html><head><title>T</title><meta charset="utf-8"><body><p>Kept</p>',
     '<head><title>T</title><p>Kept</p>', '<title>T</title><style>p{}</style><script>x</script>Kept'])
 def test_html_without_a_closed_head_keeps_the_body(page):
-    assert html(page) == 'Kept\n'
+    assert html(page) == ('Kept\n' if '<head>' in page else 'T\nKept\n')
+
+
+def test_title_of_a_page_saved_without_head_is_kept_as_one_plain_line():
+    icon = '<svg><title>Chat button</title><path/></svg>'
+    page = f'<html><title>Will I be\n charged? | Site</title><body>{icon}<h1>Fees</h1><p>No</p>{icon}'
+    assert html(page) == 'Will I be charged? | Site\n# Fees\nNo\n'
+    assert html('<title># Not a section</title><p>a</p>') == '\\# Not a section\na\n'
+    assert html('<template><title>Hidden</title></template><p>a</p><title>Late</title>') == 'a\n'
+
+
+def test_html_with_only_a_title_still_counts_as_empty():
+    assert html('<title>App</title><div id="root"></div><script>render()</script>').strip() == ''
 
 
 @pytest.mark.parametrize('label,encoding', [('gb2312', 'gb18030'), ('GBK', 'gbk'), ('big5', 'big5'), ('windows-1252', 'cp1252')])
@@ -122,7 +134,7 @@ def test_docx_content_controls_tables_and_generated_toc():
 
 def test_new_extraction_has_its_own_processing_identity():
     assert LOCAL_PROCESSORS == {'markdown': ('native-markdown', '1'), 'docx-fallback': ('legacy-docx-fallback', '2'),
-                                'html-text': ('native-html-text', '2')}
+                                'html-text': ('native-html-text', '3')}
     source = b'<h1>A</h1>'
     result = LocalTextParser('html-text').parse(SourceSnapshot(source, digest(source), 'html'))
-    assert (result.markdown, result.processor, result.processor_version) == (b'# A\n', 'native-html-text', '2')
+    assert (result.markdown, result.processor, result.processor_version) == (b'# A\n', 'native-html-text', '3')

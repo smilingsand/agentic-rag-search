@@ -4,7 +4,7 @@
 
 Find the first failing step. If publication, KB selection, or source reading fails, address it before retrying Ask. Start in the authorized local project directory. Ordinary Basic Query writes its own Session and lease metadata.
 
-[Connection and catalog](#connection) · [Sessions and tools](#session) · [Ask](#answers) · [Diagnostic switches and files](#debug) · [Read-only metadata](#metadata) · [Authorized live tool diagnostics](#live-tool)
+[Connection and catalog](#connection) · [Imports and disposal](#maintenance) · [Sessions and tools](#session) · [Ask](#answers) · [Diagnostic switches and files](#debug) · [Read-only metadata](#metadata) · [Authorized live tool diagnostics](#live-tool)
 
 ![Troubleshooting flow](images/Troubleshooting_Flow_EN.svg)
 
@@ -14,6 +14,7 @@ Find the first failing step. If publication, KB selection, or source reading fai
 | Python or a module is unavailable | Project directory, Python 3.12, and virtual environment |
 | UUID mismatch or OpenSearch unreachable | Trusted loopback address, actual cluster identity, and binding |
 | CLI or Web cannot find a KB | First publication, current HEAD, catalog source, and name |
+| An import, update, or Full Drop did not succeed | [Failed file, whether names were released, and Drop blockers](#maintenance) |
 | A KB can be selected but the Session will not open | Published index, pinned evidence, assets, maintenance admission, or diagnostics settings |
 | Search returns candidates but the source text differs | Terms, pinned version, and actual extracted text |
 | Source text is readable but Ask fails | Model configuration, transport, budgets, evidence, or presentation |
@@ -60,6 +61,24 @@ The distribution must be `opensearch`. Match the UUID against `OPENSEARCH_EXPECT
 
 Substitute the actual KB ID. An empty KB with only `created` has no ACTIVE Publication. Check for `status=activated` and the current `active_publication_id`, then review the inventory and filenames. `list-docs` reads the local default Registry and can verify membership. For a misconfigured catalog, conflicting binding, or duplicate name, use the exact ID to check the trusted catalog. Refresh a stale page list. Reopen an existing Session separately. [KB catalog and query targets](Configuration_Guide_EN.md#catalog)
 
+<a id="maintenance"></a>
+### An import, update, or Full Drop did not succeed
+
+A failure leaves the current Publication unchanged, and queries keep working. Check `items`, `error`, and `released` in the result, then use this table. `released=true` means the file names are free again, so you can resubmit once the cause is fixed.
+
+| What you see | Cause and action |
+| --- | --- |
+| `released=false`, or a new submission reports `Pending registration or reservation conflict` or `The first import is unfinished` | The previous batch did not end normally. Make sure no import is running, run `kb_admin cancel --kb KB_ID`, then resubmit |
+| `database is locked` | Another command was writing to the same Registry and the wait timed out. Resubmit after it finishes. Run `cancel` first if needed |
+| `No extractable text` or `Document contains no extractable text` | The file has no text to extract, which is common for scanned PDFs. Prepare searchable text or leave the file out of the batch |
+| `HTML must be UTF-8 or declare a supported charset` or `HTML does not match its declared charset` | The page is not UTF-8 and declares no supported charset, or its declaration does not match the content. Save it as UTF-8 and retry |
+| `Parsed text exceeds the 5 MiB index limit per document` | The extracted text of one document is too large. Split it into several files |
+| `KB ID already exists, or differs from an existing one only in letter case` | The KB ID is taken. IDs that differ only in letter case count as the same. Choose another ID |
+| Drop returns `blocked` | The KB stays usable. Follow `hints` to close Sessions or run `cancel`, then run the same command again |
+| Drop reports `Unknown file in KB directory: <relative path>` | The KB directory holds a file whose ownership cannot be verified. Drop neither deletes it nor continues. Find out where it came from, move it elsewhere, and run Drop again. Files left by an interrupted import are removed automatically when their ownership can be verified |
+
+[Commands and result fields](CLI_Command_Reference_EN.md#怎样读管理结果) · [Recovery steps](KB_ADMIN_WORKFLOW_EN.md#恢复决策)
+
 <a id="session"></a>
 ## 2. Sessions, Search, Read, and Find
 
@@ -100,6 +119,7 @@ Verification has different scopes: publication checks the full candidate, openin
 | `AGENT_DISABLED`, `LLM_KEY_MISSING` | Check model enablement or process access to `LLM_API_KEY` without echoing it |
 | Capture preflight failure | Client `DEBUG_CAPTURE_UNSAFE` signals a failed local protection check. A public Ask may return only `AGENT_UNAVAILABLE` on initialization failure. Disable model captures temporarily and inspect platform metadata |
 | `AGENT_RUN_REJECTED` | Use `stop_reason` to distinguish budget, tool, or research protocol issues |
+| Diagnostic files show HTTP 429, 502, 503, or a failed connection | The model service is rate limiting or temporarily unavailable. Research retries at most once, and the run fails if that also fails. Timeouts are not retried, to avoid paying twice. Ask again later or check the service status |
 | `completed` with `abstained=true` | Normal completion with insufficient evidence. Check whether the KB contains the answer |
 | `PARTIAL` or `UNKNOWN` | Coverage was partial or unconfirmed. Check text, conditions, and exceptions per subquestion |
 

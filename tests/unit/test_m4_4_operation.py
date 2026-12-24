@@ -1,5 +1,8 @@
 """Request-local Manifest reuse preserves full boundaries and live Lease checks."""
+from contextlib import contextmanager
 from contextvars import ContextVar
+import sqlite3
+from threading import RLock
 from types import SimpleNamespace as NS
 import pytest
 from agentic_rag.domain.contracts import KBScopeViolation,StaleQuerySession
@@ -19,6 +22,8 @@ def guarded():
     service=SessionService.__new__(SessionService)
     service._query_context=ContextVar("test_query_operation",default=None)
     service._active_query_operations={}
+    service._maintenance_lock=RLock()
+    service._maintenance_contexts=set()
     def full(*a,**k):
         counts['full']+=1
         if control.index_changed:raise KBScopeViolation('Index changed')
@@ -29,7 +34,13 @@ def guarded():
     service.resolve_session=lambda *a,**k:scope
     service.validate_scope=full
     service.get_session=service._live_session=lease
-    service._publication=NS(get_manifest=load,_get_manifest_graph=load)
+    @contextmanager
+    def connection():
+        # An empty Registry: no maintenance gate is installed.
+        db=sqlite3.connect(':memory:',isolation_level=None);db.row_factory=sqlite3.Row
+        try:yield db
+        finally:db.close()
+    service._publication=NS(get_manifest=load,_get_manifest_graph=load,registry=NS(connection=connection))
     repo=PublishedDocumentRepository(service,kb_id='c',session_id='s',token='synthetic-token-not-real-secret-123456')
     return NS(repo=repo,snap=snap,counts=counts,control=control)
 

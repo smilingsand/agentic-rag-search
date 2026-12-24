@@ -2,7 +2,9 @@
 
 Synthetic Registries under codex/ and HTTP MockTransport only.
 """
+from contextlib import closing
 import json
+import sqlite3
 import time
 from types import SimpleNamespace
 
@@ -11,7 +13,7 @@ import pytest
 
 from agentic_rag.indexing.production_pending_backend import ProductionPendingBackend
 from agentic_rag.pending_cli_workflow import cancel_unfinished, execute_batch, plan_delete, plan_inputs
-from agentic_rag.production_drop import execute as drop, preview
+from agentic_rag.production_drop import DropError, execute as drop, preview
 from agentic_rag.publication.index_validation import ProductionIndexEvidence
 from agentic_rag.publication.manifest import digest
 from agentic_rag.publication.pending_workflow import PendingPublicationWorkflow
@@ -19,6 +21,7 @@ from agentic_rag.query import QueryApplication
 from agentic_rag.registry import RegistryConflict
 from agentic_rag.registry import production_drop_gate as gate
 from agentic_rag.registry.pending import current_snapshot
+from agentic_rag.registry.publications import PublicationRepositories
 from agentic_rag.sessions import SessionService
 from test_default_production_cli import default_cli
 from test_m2_a_publication import forbid_network
@@ -171,11 +174,12 @@ def test_failed_inventory_leaves_kb_open(kb):
     assert kb.drop()['status'] == 'deleted'
 
 
-def test_expired_session_of_a_killed_process_does_not_block_drop(kb):
+def test_expired_session_of_a_killed_process_does_not_block_drop(kb, monkeypatch):
     assert kb.insert(kb.write('base.md', '# base'))['status'] == 'activated'
-    kb.open(ttl=1)  # never closed
+    kb.open(ttl=600)  # never closed
     assert kb.drop()['status'] == 'blocked'
-    time.sleep(1.1)
+    later = time.time_ns() + 601 * 1_000_000_000
+    monkeypatch.setattr(time, 'time_ns', lambda: later)
     assert kb.drop()['status'] == 'deleted'
 
 
@@ -361,3 +365,78 @@ def test_ipv6_loopback_address_is_usable(production, http_state):
         assert result['status'] == 'activated', result
     finally:
         backend.close()
+
+
+def test_final_index_check_does_not_block_other_writers(kb, monkeypatch):
+    """Reading back an index can take seconds; the Registry must stay writable meanwhile."""
+    checks, inspect = [], ProductionPendingBackend.inspect
+
+    def watched(self, *args, **kwargs):
+        with closing(sqlite3.connect(kb.pub.registry.path, timeout=.05, isolation_level=None)) as other:
+            other.execute('BEGIN EXCLUSIVE')
+            other.execute('ROLLBACK')
+        checks.append(kwargs.get('sealed'))
+        return inspect(self, *args, **kwargs)
+
+    monkeypatch.setattr(ProductionPendingBackend, 'inspect', watched)
+    result = kb.insert(kb.write('a.md', '# a'))
+    assert result['status'] == 'activated', result
+    assert checks == [False, True, True]
+
+
+def test_evidence_replaced_during_the_final_check_is_rejected(kb, monkeypatch):
+    kb.insert(kb.write('a.md', '# a'))
+    active, inspect, calls = kb.pub.get_head('demo'), ProductionPendingBackend.inspect, []
+
+    def different(self, *args, **kwargs):
+        proof = inspect(self, *args, **kwargs)
+        calls.append(proof)
+        return proof.model_copy(update={'index_uuid': 'other'}) if len(calls) == 3 else proof
+
+    monkeypatch.setattr(ProductionPendingBackend, 'inspect', different)
+    result = kb.insert(kb.write('b.md', '# b'))
+    assert result['status'] == 'failed' and 'differs from READY' in result['error']
+    assert kb.pub.get_head('demo') == active
+
+
+# --- files written just before their registration was interrupted ---------------------------
+
+def test_drop_removes_files_whose_registration_was_interrupted(kb, monkeypatch):
+    kb.insert(kb.write('a.md', '# a'))
+    monkeypatch.setattr(PublicationRepositories, 'store_candidate', lambda *a, **k: (_ for _ in ()).throw(
+        sqlite3.OperationalError('database is locked')), raising=True)
+    failed = kb.insert(kb.write('b.md', '# b'))
+    monkeypatch.undo()
+    assert failed['status'] == 'failed' and failed['released'] is True
+    kb.prep.store.put_source('demo', b'captured but never registered')
+    with pytest.raises(RuntimeError):  # stopped between the identity claim and its payload
+        kb.prep.store.put_derived('demo', 'asset-late', 'publication_manifest', b'{}',
+                                  _fault=lambda step, path: step == 'after_claim' and _stop())
+    assert kb.drop()['status'] == 'deleted'
+    assert not (kb.prep.store.root / kb.prep.store._kb('demo')).exists()
+
+
+def _stop():
+    raise RuntimeError('stopped')
+
+
+@pytest.mark.parametrize('case', ['stray', 'no_claim', 'changed', 'foreign_claim', 'renamed_source'])
+def test_drop_still_refuses_files_it_cannot_attribute(kb, case):
+    kb.insert(kb.write('a.md', '# a'))
+    store = kb.prep.store
+    ref = store.put_derived('demo', 'asset-late', 'publication_manifest', b'{}')
+    path, claim, folder = store.root / ref.storage_ref, store._claim_path(ref), store.root / store._kb('demo')
+    if case == 'stray':
+        (folder / 'notes.txt').write_bytes(b'mine')
+    elif case == 'no_claim':
+        claim.unlink()
+    elif case == 'changed':
+        path.write_bytes(b'{"changed":1}')
+    elif case == 'foreign_claim':
+        claim.write_bytes(claim.read_bytes().replace(b'"demo"', b'"other"'))
+    else:
+        source = store.root / store.put_source('demo', b'late').storage_ref
+        source.rename(source.with_name('0' * 64))
+    with pytest.raises(DropError, match='Unknown file'):
+        kb.drop()
+    assert folder.is_dir() and kb.names() == ['a.md']

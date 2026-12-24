@@ -134,16 +134,16 @@ def test_offline_lifecycle_readiness_and_safe_drop(offline_cli):
     assert {row['kb_id'] for row in rows} == {'demo', 'other', 'empty', 'pending'}
     status = run('status', '--kb', 'demo')['knowledge_bases'][0]
     assert status['documents'] == 2 and status['active_publication_id'] == old['publication_id']
-    assert 'matching --confirm' in run('drop', '--kb', 'demo', '--confirm', 'wrong', expected=2)
-    preview = run('drop', '--kb', 'demo', '--confirm', 'demo', '--dry-run')
+    assert 'no longer accepts --confirm' in run('drop', '--kb', 'demo', '--confirm', 'wrong', expected=2)
+    preview = run('drop', '--kb', 'demo', '--dry-run')
     assert preview['head']['active_publication_id'] == old['publication_id']
     assert run('query', '--kb', 'demo', '--text', 'primary text')['publication_id'] == old['publication_id']
     assert run('query', '--kb', 'other', '--text', 'primary text')['publication_id'] == other['publication_id']
     bad = parent/'bad.md'
     bad.write_bytes(b' ')
     assert run('insert', '--kb', 'pending', '--file', str(bad), expected=1)['status'] == 'failed'
-    assert 'associated' in run('drop', '--kb', 'pending', '--confirm', 'pending', expected=2)
-    assert run('drop', '--kb', 'empty', '--confirm', 'empty')['status'] == 'deleted'
+    assert 'associated' in run('drop', '--kb', 'pending', '--force', expected=2)
+    assert run('drop', '--kb', 'empty', '--force')['status'] == 'deleted'
     assert 'KB not found' in run('status', '--kb', 'empty', expected=2)
     assert {row['kb_id'] for row in run('list')['knowledge_bases']} == {'demo', 'other', 'pending'}
 
@@ -182,7 +182,7 @@ def test_nonempty_drop_refuses_active_session_and_preserves_guards(offline_cli):
                     if count:
                         owned.append((table, count))
             print('SYNTHETIC_KB_TABLES', owned)
-        blocked = run('drop', '--kb', 'demo', '--confirm', 'demo', expected=1)
+        blocked = run('drop', '--kb', 'demo', '--force', expected=1)
         assert blocked['status'] == 'blocked' and 'active_sessions' in blocked['blockers']
         assert run('query', '--kb', 'other', '--text', 'primary content')['results']
         from agentic_rag.registry.pending import current_snapshot
@@ -277,6 +277,7 @@ def test_offline_drop_preview_is_readonly_and_reports_blockers(offline_cli):
     from agentic_rag.offline_cli import workflow
     from agentic_rag.query import QueryApplication
     from agentic_rag.sessions import SessionService
+    from test_r2a2_pending_c import content
 
     parent, root, run = offline_cli
     run('init', '--kb', 'source')
@@ -290,13 +291,16 @@ def test_offline_drop_preview_is_readonly_and_reports_blockers(offline_cli):
     bad.write_bytes(b' ')
     assert run('insert', '--kb', 'source', '--file', str(bad), expected=1)['status'] == 'failed'
     w = workflow(str(root))
+    # A failed command releases its own batch; only an interrupted one stays open.
+    w.prep.pending.register('source', expected_head=w.pub.get_head('source'),
+                            changes=[content('pending.md', b'pending')])
     sessions = SessionService.for_offline_tests(w.pub.registry, w.pub.store, w.backend)
     active = QueryApplication.open(sessions, kb_id='source', ttl_seconds=600)
     try:
         before = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
                   for p in root.rglob('*') if p.is_file()}
-        assert 'matching --confirm' in run('drop', '--kb', 'source', '--confirm', 'other', '--dry-run', expected=2)
-        preview = run('drop', '--kb', 'source', '--confirm', 'source', '--dry-run')
+        assert 'no longer accepts --confirm' in run('drop', '--kb', 'source', '--confirm', 'other', '--dry-run', expected=2)
+        preview = run('drop', '--kb', 'source', '--dry-run')
         after = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
                  for p in root.rglob('*') if p.is_file()}
         assert before == after
@@ -306,7 +310,7 @@ def test_offline_drop_preview_is_readonly_and_reports_blockers(offline_cli):
         assert preview['generations'][0]['bytes'] is None
         assert {'active_sessions', 'unsettled_changesets', 'single_admin_quiescence_required'} <= set(preview['blockers'])
         assert preview['unsettled_changesets'][0]['state'] == 'open'
-        blocked = run('drop', '--kb', 'source', '--confirm', 'source', expected=1)
+        blocked = run('drop', '--kb', 'source', '--force', expected=1)
         assert blocked['status'] == 'blocked' and 'active_sessions' in blocked['blockers']
         assert run('query', '--kb', 'other', '--text', 'preview content')['results']
         assert active.repository.list_documents()
@@ -326,13 +330,13 @@ def test_offline_drop_preview_marks_unowned_fake_index(offline_cli):
         target = json.loads(raw)
         target['cluster_uuid'] = 'unexpected-cluster'
         db.execute('UPDATE fake_indices SET target=?', (json.dumps(target),))
-    preview = run('drop', '--kb', 'source', '--confirm', 'source', '--dry-run')
+    preview = run('drop', '--kb', 'source', '--dry-run')
     assert preview['generations'][0]['ownership'] == 'unknown'
     assert 'unverified_indices' in preview['blockers']
     assert 'single_admin_quiescence_required' in preview['blockers']
     with sqlite3.connect(root/'fake-index.sqlite3') as db:
         db.execute('UPDATE fake_indices SET target=?,uuid=?', (raw, 'replaced-uuid'))
-    preview = run('drop', '--kb', 'source', '--confirm', 'source', '--dry-run')
+    preview = run('drop', '--kb', 'source', '--dry-run')
     assert preview['generations'][0]['ownership'] == 'unknown'
     assert 'unverified_indices' in preview['blockers']
 
@@ -343,7 +347,7 @@ def test_offline_drop_preview_refuses_sqlite_sidecar(offline_cli):
     run('new', '--kb', 'source')
     sidecar = Path(str(root/'registry.sqlite3') + '-journal')
     sidecar.write_bytes(b'synthetic active journal')
-    assert 'quiescent SQLite' in run('drop', '--kb', 'source', '--confirm', 'source', '--dry-run', expected=2)
+    assert 'quiescent SQLite' in run('drop', '--kb', 'source', '--dry-run', expected=2)
     assert sidecar.read_bytes() == b'synthetic active journal'
 
 
@@ -609,7 +613,7 @@ def test_offline_registry_disposal_rehearsal_always_rolls_back(offline_cli):
         rehearse(w, 'source', task)
     with w.pub.registry.connection() as db:
         db.execute("CREATE TRIGGER synthetic_unexpected_guard BEFORE DELETE ON documents BEGIN SELECT RAISE(ABORT,'guard'); END")
-    with pytest.raises(ValueError, match='Unknown Registry table or trigger definitions'):
+    with pytest.raises(ValueError, match='Unknown Registry table, index, view or trigger definitions'):
         rehearse(w, 'source', task)
     assert current_snapshot(w.pub, 'other') == other
 
@@ -662,8 +666,8 @@ def test_offline_full_drop_after_compact(offline_cli):
     assert not run('query', '--kb', 'new', '--text', 'deleted document')['results']
     before_preview = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
                       for p in root.rglob('*') if p.is_file()}
-    assert 'matching --confirm' in run('drop', '--kb', 'old', '--confirm', 'wrong', expected=2)
-    preview = run('drop', '--kb', 'old', '--confirm', 'old', '--dry-run')
+    assert 'no longer accepts --confirm' in run('drop', '--kb', 'old', '--confirm', 'wrong', expected=2)
+    preview = run('drop', '--kb', 'old', '--dry-run')
     assert preview['dry_run'] and len(preview['generations']) == 3
     assert before_preview == {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
                               for p in root.rglob('*') if p.is_file()}
@@ -672,10 +676,10 @@ def test_offline_full_drop_after_compact(offline_cli):
         original_triggers = dict(db.execute("SELECT name,sql FROM sqlite_master WHERE type='trigger'"))
     sessions = SessionService.for_offline_tests(w.pub.registry, w.pub.store, w.backend)
     active = QueryApplication.open(sessions, kb_id='old', ttl_seconds=600)
-    blocked = run('drop', '--kb', 'old', '--confirm', 'old', expected=1)
+    blocked = run('drop', '--kb', 'old', '--force', expected=1)
     assert blocked['status'] == 'blocked' and 'active_sessions' in blocked['blockers']
     active.close()
-    result = run('drop', '--kb', 'old', '--confirm', 'old')
+    result = run('drop', '--kb', 'old', '--force')
     assert result['status'] == 'deleted'
     assert 'KB not found' in run('status', '--kb', 'old', expected=2)
     assert run('query', '--kb', 'old', '--text', 'retained current', expected=2)
@@ -721,7 +725,7 @@ def test_offline_full_drop_resume_after_commit_failure(offline_cli):
                 raise RuntimeError('synthetic partial cleanup')
         step = execute_drop(str(root), 'old', 'old', _fault=interrupt)
         assert step['status'] == 'partial' and step['task_id'] == partial['task_id']
-    result = run('drop', '--kb', 'old', '--confirm', 'old')
+    result = run('drop', '--kb', 'old', '--force')
     assert result['status'] == 'deleted' and result['task_id'] == partial['task_id']
     assert run('query', '--kb', 'other', '--text', 'preserved other')['results']
 
@@ -737,7 +741,7 @@ def test_offline_full_drop_refuses_unsettled_changeset(offline_cli):
     w = workflow(str(root))
     before = w.pub.get_head('old')
     cs = w.prep.pending.register('old', expected_head=before, changes=[content('pending.md', b'pending')])
-    blocked = run('drop', '--kb', 'old', '--confirm', 'old', expected=1)
+    blocked = run('drop', '--kb', 'old', '--force', expected=1)
     assert blocked['status'] == 'blocked' and 'unsettled_changesets' in blocked['blockers']
     assert w.pub.get_head('old') == before
     with w.pub.registry.connection() as db:
@@ -756,5 +760,5 @@ def test_offline_full_drop_refuses_unknown_file(offline_cli):
     before = w.pub.get_head('old')
     unknown = w.pub.store.root/w.pub.store._kb('old')/'unknown.bin'
     unknown.write_bytes(b'unowned synthetic file')
-    assert 'Unknown file ownership' in run('drop', '--kb', 'old', '--confirm', 'old', expected=2)
+    assert 'Unknown file ownership' in run('drop', '--kb', 'old', '--force', expected=2)
     assert w.pub.get_head('old') == before and unknown.read_bytes() == b'unowned synthetic file'

@@ -180,7 +180,7 @@ $python = '.\.venv\Scripts\python.exe'
 | 更新、删除、复制库或查命令 | [知识库维护](docs/KB_ADMIN_WORKFLOW_CN.md) · [CLI 命令速查](docs/CLI_Command_Reference_CN.md) |
 | 理解发布、旧会话和引用怎样配合 | [系统架构](docs/System_Architecture_CN.md) |
 | 网页找不到库、搜索失败或问答漏项 | [故障排查](docs/KB_TOOL_DIAGNOSTIC_CN.md) |
-| 浏览全部指南 | [文档导航](docs/README.md) |
+| 浏览全部指南 | [文档导航](docs/README_CN.md) |
 
 <a id="当前边界和后续方向"></a>
 ### 当前边界

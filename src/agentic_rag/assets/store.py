@@ -247,6 +247,35 @@ class AssetStore:
     def _claim_path(self, ref):
         return self._safe(self.root / self._kb(ref.kb_id) / 'derived' / '_claims' / (_encoded(ref.asset_id) + '.json'))
 
+    def wrote_unregistered(self, kb_id: str, storage_ref: str, data: bytes) -> bool:
+        """Whether this store wrote the file for this KB, without needing a Registry row.
+
+        A write can finish and its registration still fail or be interrupted. A
+        source proves itself by its content address; derived files and claims
+        prove themselves by the identity claim that is written before them.
+        """
+        checksum = hashlib.sha256(data).hexdigest()
+        if storage_ref == self._source_ref(kb_id, checksum).storage_ref:
+            return True
+        parts = storage_ref.split('/')
+        if len(parts) != 4 or parts[:2] != [self._kb(kb_id), 'derived']:
+            return False
+        is_claim = parts[2] == '_claims'
+        try:
+            claim = data if is_claim else self._read_file(
+                self.root / parts[0] / 'derived' / '_claims' / (parts[3] + '.json'), limit=2048)
+            row = json.loads(claim)
+            refs = [self._derived_ref(kb_id, row['asset_id'], row['kind'], row['sha256'])]
+            if row['kind'] == 'publication_manifest':
+                refs.append(self._derived_ref(kb_id, row['asset_id'], row['kind'], row['sha256'], _legacy_manifest=True))
+            if claim != self._claim_bytes(refs[0], row['kind']):
+                return False
+            if is_claim:
+                return self._claim_path(refs[0]) == self.root / storage_ref
+        except (ContractError, OSError, ValueError, TypeError, KeyError):
+            return False
+        return checksum == refs[0].sha256 and storage_ref in [ref.storage_ref for ref in refs]
+
     def put_source(self, kb_id: str, data: bytes, *, _fault: FaultHook | None = None) -> AssetRef:
         _identifier(kb_id)
         staged, checksum = self._stage(kb_id, data, _fault, limit=self.max_asset_bytes)

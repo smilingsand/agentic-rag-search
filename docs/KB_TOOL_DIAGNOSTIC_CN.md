@@ -4,7 +4,7 @@
 
 优先找第一处失败。若发布、选库或原文读取未通过，先修复这一层，再试问答。排查从已授权的本机项目目录开始；普通 Basic Query 会写入自己的 Session/Lease 元数据。
 
-[连接与库](#connection) · [会话和操作](#session) · [问答](#answers) · [诊断开关与文件](#debug) · [只读元数据](#metadata) · [获准的工具诊断](#live-tool)
+[连接与库](#connection) · [导入与删库](#maintenance) · [会话和操作](#session) · [问答](#answers) · [诊断开关与文件](#debug) · [只读元数据](#metadata) · [获准的工具诊断](#live-tool)
 
 ![故障排查流程示意](images/Troubleshooting_Flow.svg)
 
@@ -14,6 +14,7 @@
 | Python 或模块不可用 | 项目目录、Python 3.12、虚拟环境 |
 | UUID 不匹配，或连不到 OpenSearch | 受信回环地址、实际集群身份和绑定 |
 | CLI 或网页找不到库 | 首次发布、当前 HEAD、目录来源与名称 |
+| 导入、更新或整库删除没有成功 | [失败的文件、是否已释放文件名、Drop 的阻碍](#maintenance) |
 | 能选库但会话打不开 | 已发布索引、固定证明、资产、维护准入或诊断配置 |
 | 搜索候选但原文不符 | 查询词、当前会话版本和实际抽取正文 |
 | 能读正文但问答失败 | 模型配置、传输、预算、证据或展示 |
@@ -60,6 +61,24 @@ $info.cluster_uuid
 
 换成实际库 ID。仅有 `created` 的空库还没有 ACTIVE。找管理结果看 `status=activated` 与当前 `active_publication_id`；核对清单和文档名称。`list-docs` 只读取默认本地登记库，可用来先查成员。自定义目录存在但配置错、库绑定冲突或名称重复时，用精确 ID 核对受信目录。页面加载时的旧列表可刷新。已有会话则还需重新打开。见[库目录与查询目标](Configuration_Guide_CN.md#catalog)。
 
+<a id="maintenance"></a>
+### 导入、更新或整库删除没有成功
+
+失败不会改变当前发布，查询照常可用。先看返回结果里的 `items`、`error` 和 `released`，再对照下表。`released=true` 表示文件名已经释放，处理完原因后可以直接重新提交。
+
+| 看到什么 | 原因与处理 |
+| --- | --- |
+| `released=false`，或再次提交时出现 `Pending registration or reservation conflict`、`The first import is unfinished` | 上一批没有正常结束。确认没有导入在运行，执行 `kb_admin cancel --kb 库ID`，再重新提交 |
+| `database is locked` | 另一个命令正在写入同一个登记库，等待超时。等它结束后重新提交；必要时先执行 `cancel` |
+| `No extractable text`、`Document contains no extractable text` | 文件里没有可提取的文字，常见于扫描版 PDF。先准备可搜索文字，或从这一批去掉该文件 |
+| `HTML must be UTF-8 or declare a supported charset`、`HTML does not match its declared charset` | 网页不是 UTF-8，又没有声明受支持的编码，或声明与内容不符。另存为 UTF-8 后重试 |
+| `Parsed text exceeds the 5 MiB index limit per document` | 单份文档抽取出的正文过大，拆成几份后再导入 |
+| `KB ID already exists, or differs from an existing one only in letter case` | 库 ID 已被使用，大小写不同也算同一个。换一个 ID |
+| Drop 返回 `blocked` | 库保持可用。按 `hints` 关闭会话或执行 `cancel`，再重跑同一命令 |
+| Drop 提示 `Unknown file in KB directory: <相对路径>` | 库目录里有程序无法确认归属的文件，Drop 不会删除它，也不会继续。查明来源并移到别处，再重跑。导入中断留下、能核对归属的文件会自动清理 |
+
+命令和字段说明见[CLI 命令速查](CLI_Command_Reference_CN.md#怎样读管理结果)，处理顺序见[知识库维护](KB_ADMIN_WORKFLOW_CN.md#恢复决策)。
+
 <a id="session"></a>
 ## 2. 会话、Search、Read 和 Find
 
@@ -100,6 +119,7 @@ $info.cluster_uuid
 | `AGENT_DISABLED`、`LLM_KEY_MISSING` | 核对启用状态或进程可见的 `LLM_API_KEY`，避免回显密钥 |
 | 捕获预检失败 | 客户端的 `DEBUG_CAPTURE_UNSAFE` 表示未通过本地捕获保护检查。公开 Ask 在客户端初始化失败时可能仅返回 `AGENT_UNAVAILABLE`。可先关闭模型捕获，改用平台摘要排查 |
 | `AGENT_RUN_REJECTED` | 结合 `stop_reason` 分辨预算、工具或研究协议问题 |
+| 诊断文件里出现 HTTP 429、502、503 或连接失败 | 模型服务限流或暂时不可用。研究阶段最多自动重试一次，仍失败则本次问答失败；超时不重试，以免重复计费。稍后再提问，或核对服务状态 |
 | `completed` 且 `abstained=true` | 证据不足的正常完成。先核对库是否真的有答案 |
 | `PARTIAL` 或 `UNKNOWN` | 可能答了部分，或未确认覆盖。按子问题检查实际原文、条件和例外 |
 

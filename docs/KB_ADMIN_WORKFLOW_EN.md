@@ -205,7 +205,7 @@ If one file in a batch fails, nothing in the batch is published. `released=true`
 & $python -B -m agentic_rag.kb_admin cancel --kb KB_C_SAMPLE
 ```
 
-A failed batch can leave candidate assets or indexes. Queries never use them, and a Full Drop removes them after checking ownership.
+A failed batch can leave candidate assets or indexes. Queries never use them, and a Full Drop removes them after checking ownership. A file whose ownership cannot be verified is never deleted: Drop stops and reports its relative path. [More error messages](KB_TOOL_DIAGNOSTIC_EN.md#maintenance)
 
 If admission, source root, or cluster identity is unclear, investigate before retrying. An older Publication can still serve queries while its resources, state, and lease pass validation. Locate the failure layer before submitting another change or contacting a maintainer. [Troubleshooting](KB_TOOL_DIAGNOSTIC_EN.md)
 

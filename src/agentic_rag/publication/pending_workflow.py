@@ -342,12 +342,13 @@ class PendingPublicationWorkflow:
                 raise RegistryConflict('Build base changed')
             if self.experimental_relations:
                 self._check_relations(repo, header, self._spec(repo, header, self._baseline(repo, pin.base), 'frozen'), manifest, 'frozen')
-            if workflow['stage'] == 'ready':
-                self._audit(repo, pin, workflow, manifest)
-                return
-            if workflow['stage'] != 'created' or not workflow['index_uuid']:
+            if workflow['stage'] not in ('ready', 'created') or not workflow['index_uuid']:
                 raise RegistryConflict('Sealed recovery requires created stage and pinned index UUID')
             uuid = workflow['index_uuid']
+            sealed = repo.evidence(kb_id, manifest.publication_id)
+        if workflow['stage'] == 'ready':
+            self._audit(pin, workflow, manifest, sealed)
+            return
         proof = self.backend.inspect(manifest, pin.target, sealed=True, uuid=uuid)
         with self._write(kb_id, change_set_id) as repo:
             header, workflow = self._bound(repo, pin)
@@ -396,9 +397,10 @@ class PendingPublicationWorkflow:
                 raise RegistryConflict('Build base changed')
             if self.experimental_relations:
                 self._check_relations(repo, header, self._spec(repo, header, self._baseline(repo, pin.base), 'frozen'), manifest, 'frozen')
-            if workflow['stage'] == 'ready':
-                self._audit(repo, pin, workflow, manifest)
-                return
+            sealed = repo.evidence(kb_id, manifest.publication_id)
+        if workflow['stage'] == 'ready':
+            self._audit(pin, workflow, manifest, sealed)
+            return
         with self._write(kb_id, change_set_id) as repo:
             _, workflow = self._bound(repo, pin)
             required_stage = 'building' if recover_uncreated else 'prepared'
@@ -439,9 +441,13 @@ class PendingPublicationWorkflow:
                      environment=self.pub._mode, namespace=target.namespace, evidence_json=_json(proof)))
             self._stage(repo, pin, 'ready')
 
-    def _audit(self, repo, pin, workflow, manifest):
+    def _audit(self, pin, workflow, manifest, sealed):
+        """Read the whole index and its files again; compare with the recorded evidence.
+
+        Call it after the read transaction has ended: this can take seconds, and
+        an open reader stops every other process from committing.
+        """
         proof = self.backend.inspect(manifest, pin.target, sealed=True, uuid=workflow['index_uuid'])
-        sealed = repo.evidence(manifest.kb_id, manifest.publication_id)
         if sealed is None or sealed['evidence_json'] != _json(proof) or sealed['namespace'] != pin.target.namespace:
             raise RegistryConflict('Fresh verification differs from READY')
         return _json(proof)
@@ -475,8 +481,9 @@ class PendingPublicationWorkflow:
             if workflow['stage'] != 'ready':
                 raise RegistryConflict('Formal READY required')
             manifest = self._manifest(repo, pin)
-            proof = self._audit(repo, pin, workflow, manifest)
             base = self._baseline(repo, pin.base)
+            sealed = repo.evidence(kb_id, manifest.publication_id)
+        proof = self._audit(pin, workflow, manifest, sealed)
         with self._write(kb_id, change_set_id) as repo:
             db = repo._db
             header, workflow = self._bound(repo, pin, replay=True)

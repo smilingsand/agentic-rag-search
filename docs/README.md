@@ -9,7 +9,7 @@ If this is your first visit, start with the [project overview](../README.md) and
 | Use the web app or CLI and understand citations and answer status | [User Guide](User_Manual_EN.md) | Search and question-answering users |
 | Find command options and examples | [CLI Reference](CLI_Command_Reference_EN.md) | CLI users and administrators |
 | Update or remove documents, copy a KB, or dispose of an older one | [Knowledge Base Maintenance](KB_ADMIN_WORKFLOW_EN.md) | Administrators |
-| Diagnose connection, KB selection, search, or answer coverage issues | [Troubleshooting](KB_TOOL_DIAGNOSTIC_EN.md) | Users and administrators |
+| Diagnose connection, import, KB selection, search, or answer coverage issues | [Troubleshooting](KB_TOOL_DIAGNOSTIC_EN.md) | Users and administrators |
 | Understand components, Publication, and deployment boundaries | [System Architecture](System_Architecture_EN.md) | Technical evaluators and maintainers |
 | Change connection, model, or query settings | [Configuration](../configs/README_EN.md) | Installers and administrators |
 | Review proposed features, use cases, and validation criteria | [Proposed Features](PROPOSED_FEATURES_EN.md) | Contributors and technical evaluators |

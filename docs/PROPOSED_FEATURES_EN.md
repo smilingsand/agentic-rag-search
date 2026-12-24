@@ -26,7 +26,7 @@ These phases express current priorities, not a fixed development schedule, deliv
 
 ### 1. More document formats and structured extraction
 
-The public text-ingestion pipeline covers Markdown, DOCX, PDFs with a text layer, and local HTML. Bound sources preserve directory identity, while standalone files are managed by filename. HTML can be a page in a bound tree or a standalone input on an existing text-ingestion path. Current parsers mainly produce searchable derived text. HTML body extraction and DOCX text extraction already serve this goal. [Ingestion and parsing](System_Architecture_EN.md#intake) · [Current input rules](CLI_Command_Reference_EN.md#ingest)
+The public text-ingestion pipeline covers Markdown, DOCX, PDFs with a text layer, and local HTML. Bound sources preserve directory identity, while standalone files are managed by filename. HTML can be a page in a bound tree or a standalone input on an existing text-ingestion path. Current parsers mainly produce searchable derived text. HTML and DOCX extraction keeps headings and separates cells in a table row. Merged cells and multi-level headers are not reconstructed yet. [Ingestion and parsing](System_Architecture_EN.md#intake) · [Current input rules](CLI_Command_Reference_EN.md#ingest)
 
 Evaluate TXT, CSV, XLSX, PPTX, JSON, XML, EML, MSG, and standalone images in batches based on real sources and query value. A support question about a plan's monthly fee in a particular month should lead back to the workbook sheet, row, column, headers, and units. Slides can preserve page and text-block identity. Email can preserve subject, time, and attachment ownership. Evaluate text and visuals in standalone images alongside item 2.
 
@@ -85,7 +85,7 @@ Bound traversal by depth, number of expansions, and tool budget, and detect repe
 
 ### 6. Vector and hybrid search
 
-OpenSearch BM25 full-text search already handles exact identifiers, clause numbers, and original wording. Keep BM25 and evaluate vector recall for paraphrases, such as matching “leave a plan early” to “early termination of service.” A hybrid approach could merge candidates and ranking from both methods. Choose weights and merging rules from evaluations. [Current full-text retrieval](System_Architecture_EN.md#retrieval)
+OpenSearch BM25 full-text search already handles exact identifiers, clause numbers, and original wording. Chinese text is also matched by adjacent character pairs, while dictionary segmentation and synonyms are not supported. Keep BM25 and evaluate vector recall for paraphrases, such as matching “leave a plan early” to “early termination of service.” A hybrid approach could merge candidates and ranking from both methods. Choose weights and merging rules from evaluations. [Current full-text retrieval](System_Architecture_EN.md#retrieval)
 
 Compare designs that reuse OpenSearch capabilities already available in the deployment, along with current index declarations and publication. Track query and embedding inputs, model versions, Publications, and Generations. Candidates still need locations that Read and Find can verify. Embedding models and storage choices remain open.
 

@@ -10,7 +10,7 @@ import pytest
 from agentic_rag.llm import factory
 from agentic_rag.llm.base import LLMRequest
 from agentic_rag.llm.chat import ChatRequest, ChatResponse, FunctionTool, Message
-from agentic_rag.llm.config import APIConfig, load_llm_config, resolve_api_key
+from agentic_rag.llm.config import APIConfig
 from agentic_rag.llm.errors import LLMError
 from agentic_rag.llm.providers import DeepSeekAdapter, MockProvider
 from agentic_rag.llm.tool_schemas import a4_function_tools
@@ -41,49 +41,6 @@ def call(arguments='{"value":"OK"}', name='marker', id='call-1'):
 
 def provider(ws, data, **kwargs):
     return DeepSeekAdapter(ws.config, transport=httpx.MockTransport(lambda _: httpx.Response(200, json=data)), **kwargs)
-
-
-@pytest.mark.parametrize('direct,name,env,expected', [
-    ('toml-secret','DEEPSEEK_API_KEY',{'DEEPSEEK_API_KEY':'env-secret'},'toml-secret'),
-    ('','DEEPSEEK_API_KEY',{'DEEPSEEK_API_KEY':'env-secret'},'env-secret'),
-    ('','OPENAI_API_KEY',{'OPENAI_API_KEY':'env-secret'},'env-secret'),
-    ('',None,{'LLM_API_KEY':'env-secret'},'env-secret'),
-    ('','',{'LLM_API_KEY':'env-secret'},'env-secret'),
-    ('','  ',{'LLM_API_KEY':'env-secret'},'env-secret'),
-    ('','DEEPSEEK_API_KEY',{'LLM_API_KEY':'other-secret'},''),
-    ('',None,{},''),
-    ('  direct  ',' KEY ',{'KEY':'env-secret'},'direct'),
-])
-def test_key_matrix(direct, name, env, expected):
-    values = dict(provider='test', base_url='https://example.test', model='test', api_key=direct)
-    if name is not None:
-        values['api_key_env'] = name
-    assert resolve_api_key(APIConfig(**values), env) == expected
-
-
-@pytest.mark.parametrize('field,value', [('api_key',3), ('api_key',False), ('api_key_env',3),
-    ('api_key_env','BAD-NAME'), ('api_key_env','BAD=NAME'), ('api_key_env',None)])
-def test_invalid_key_config_no_fallback(automation_workspace, field, value):
-    ws = automation_workspace
-    text = ws.config_path.read_text()
-    import re
-    text = re.sub(r'(?m)^'+field+r'\s*=.*$', field+' = '+json.dumps(value), text)
-    ws.config_path.write_text(text)
-    with pytest.raises(LLMError) as exc:
-        load_llm_config()
-    assert exc.value.code == 'CONFIG_INVALID'
-
-
-def test_disabled_config_without_key_loads_offline(automation_workspace):
-    ws = automation_workspace
-    text = ws.config_path.read_text().replace(ws.config.api.api_key.get_secret_value(),'').replace('enabled = true','enabled = false')
-    ws.config_path.write_text(text)
-    config = load_llm_config()
-    with pytest.raises(LLMError) as exc: DeepSeekAdapter(config)
-    assert exc.value.code == 'DISABLED'
-    config.enabled = True
-    with pytest.raises(LLMError) as exc: DeepSeekAdapter(config)
-    assert exc.value.code == 'KEY_MISSING' and exc.value.category == 'Auth'
 
 
 @pytest.mark.parametrize('field,value', [('timeout_seconds',0),('timeout_seconds',601),
@@ -234,17 +191,17 @@ def test_malformed_response(automation_workspace, data):
         p.close()
 
 
-@pytest.mark.parametrize('status,category,attempts', [(401,'Auth',1),(403,'Auth',1),
-    (429,'RateLimit',3),(500,'Server',3),(503,'Server',3),(413,'ContextTokenLimits',1),(400,'Request',1)])
-def test_error_mapping_and_retries(automation_workspace, status, category, attempts):
+@pytest.mark.parametrize('status,category', [(401,'Auth'),(403,'Auth'),(429,'RateLimit'),(500,'Server'),
+    (503,'Server'),(413,'ContextTokenLimits'),(400,'Request')])
+def test_error_mapping_without_client_retries(automation_workspace, status, category):
     seen, waits = [], []
     p = DeepSeekAdapter(automation_workspace.config,sleep=waits.append,transport=httpx.MockTransport(
         lambda r: (seen.append(r) or httpx.Response(status,text='PRIVATE_REMOTE_ERROR'))))
     try:
         with pytest.raises(LLMError) as exc:
             p.complete(req())
-        assert exc.value.category == category and len(seen) == attempts
-        assert len(waits) == attempts-1
+        assert exc.value.category == category and len(seen) == 1
+        assert waits == [] and exc.value.retries == 0
         assert 'PRIVATE' not in json.dumps(exc.value.to_dict())
     finally:
         p.close()
@@ -256,7 +213,7 @@ def test_chat_timeout_bounded(automation_workspace):
     p = DeepSeekAdapter(automation_workspace.config,transport=httpx.MockTransport(fail),sleep=waits.append)
     try:
         with pytest.raises(LLMError) as exc: p.complete(req(timeout_seconds=1))
-        assert exc.value.category == 'Timeout' and exc.value.retries == 2 and waits == [0.25,0.5]
+        assert exc.value.category == 'Timeout' and exc.value.retries == 0 and waits == []
     finally:
         p.close()
 

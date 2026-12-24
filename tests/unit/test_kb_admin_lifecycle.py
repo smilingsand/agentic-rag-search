@@ -52,7 +52,7 @@ def test_admin_new_list_status_drop(cli_root, capsys):
         main(['drop', *common, '--confirm', 'wrong'])
     with pytest.raises(SystemExit):
         main(['delete', *common])
-    assert main(['drop', *common, '--confirm', 'TEST_02']) == 0
+    assert main(['drop', *common, '--force']) == 0
     assert json.loads(capsys.readouterr().out)['status'] == 'deleted'
 
 
@@ -64,7 +64,7 @@ def test_admin_drop_refuses_nonempty(cli_root, capsys):
     with Registry(cli_root / 'registry.sqlite3').transaction() as repo:
         repo.create_document(Document(kb_id='TEST_02', document_id='doc', source_locator='sample.md', source_base=None))
     with pytest.raises(SystemExit):
-        main(['drop', *common, '--confirm', 'TEST_02'])
+        main(['drop', *common, '--force'])
     assert 'documents' in capsys.readouterr().err
     with Registry(cli_root / 'registry.sqlite3').transaction() as repo:
         assert len(repo.list_documents('TEST_02')) == 1
@@ -150,7 +150,7 @@ def test_module_entrypoint_new_and_drop(cli_root, tmp_path):
         result = json.loads(inspected.stdout)
         assert result['namespace'] == 'c' * 32
         assert [row['kb_id'] for row in result['knowledge_bases']] == ['TEST_02']
-    deleted = subprocess.run(prefix + ['drop', *common, '--confirm', 'TEST_02'], env=env, capture_output=True, text=True, timeout=30)
+    deleted = subprocess.run(prefix + ['drop', *common, '--force'], env=env, capture_output=True, text=True, timeout=30)
     assert deleted.returncode == 0, deleted.stderr
     assert json.loads(deleted.stdout)['status'] == 'deleted'
 
@@ -242,16 +242,23 @@ def test_inspection_does_not_initialize_missing_registry(cli_root, action, capsy
     assert not cli_root.exists()
 
 
-def test_default_cli_routes_to_injected_isolated_targets(cli_root, monkeypatch, capsys):
-    registry, store = Registry(cli_root / 'registry.sqlite3'), AssetStore(cli_root)
-    monkeypatch.setattr('agentic_rag.kb_admin._bootstrap_targets', lambda: (registry, store))
-    assert main(['new', '--kb', 'TEST_02', '--type', 'C', '--namespace', 'e' * 32]) == 0
-    capsys.readouterr()
+def test_default_cli_uses_only_the_configured_store(cli_root, monkeypatch, capsys):
+    from agentic_rag import production_default, storage_paths
+    monkeypatch.setattr(storage_paths, 'DEFAULT_ROOT', cli_root)
+    monkeypatch.setattr(production_default, '_runtime', lambda: {
+        'root': cli_root, 'cluster_uuid': 'test-cluster', 'url': 'http://127.0.0.1:9210'})
+    # The default store owns its namespace and type; callers cannot supply them.
+    for extra in (['--type', 'C'], ['--namespace', 'e' * 32]):
+        with pytest.raises(SystemExit):
+            main(['new', '--kb', 'TEST_02', *extra])
+        assert 'Invalid default administrator action options' in capsys.readouterr().err
+        assert not cli_root.exists()
+    assert main(['new', '--kb', 'TEST_02']) == 0
+    assert json.loads(capsys.readouterr().out)['status'] == 'created'
+    marker = json.loads((cli_root / '.r2a8-isolated').read_text(encoding='utf-8'))
     for args in (['list'], ['status', '--kb', 'TEST_02']):
         assert main(args) == 0
         result = json.loads(capsys.readouterr().out)
-        assert result['registry_path'] == str(registry.path)
-        assert result['namespace'] == 'e' * 32
+        assert result['registry_path'] == str(cli_root / 'registry.sqlite3')
+        assert result['namespace'] == marker['namespace']
         assert [row['kb_id'] for row in result['knowledge_bases']] == ['TEST_02']
-    assert main(['drop', '--kb', 'TEST_02', '--confirm', 'TEST_02']) == 0
-    assert json.loads(capsys.readouterr().out)['status'] == 'deleted'

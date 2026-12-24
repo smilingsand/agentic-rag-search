@@ -51,8 +51,8 @@ def test_optional_supported_options(automation_workspace, format_name):
     assert result.usage is None
 
 
-@pytest.mark.parametrize('status,attempts', [(401, 1), (403, 1), (400, 1), (422, 1), (302, 1), (429, 3), (500, 3), (503, 3)])
-def test_status_retry_limits(automation_workspace, status, attempts):
+@pytest.mark.parametrize('status', [401, 403, 400, 422, 302, 429, 500, 503])
+def test_failed_status_is_reported_after_one_request(automation_workspace, status):
     ws = automation_workspace
     seen, sleeps = [], []
     def handle(req):
@@ -62,36 +62,41 @@ def test_status_retry_limits(automation_workspace, status, attempts):
     with pytest.raises(LLMError) as exc:
         client.complete(request())
     client.close()
-    assert len(seen) == attempts
-    assert exc.value.retries == attempts - 1
+    # The Agent runtime alone decides whether to try again; the client never does.
+    assert len(seen) == 1
+    assert exc.value.retries == 0
     assert exc.value.http_status == status
-    assert len(sleeps) == attempts - 1
+    assert sleeps == []
     assert ws.config.api.api_key.get_secret_value() not in str(exc.value)
 
 
 @pytest.mark.parametrize('kind', ['timeout', 'network'])
-def test_transport_failure_and_recovery(automation_workspace, kind):
+def test_transport_failure_is_reported_and_the_client_stays_usable(automation_workspace, kind):
     seen, sleeps = [], []
     def handle(req):
         seen.append(req)
-        if len(seen) < 3:
+        if len(seen) == 1:
             error = httpx.ReadTimeout if kind == 'timeout' else httpx.ConnectError
             raise error('FAKE_PRIVATE_DETAIL', request=req)
         return httpx.Response(200, json=response())
     client = create_llm_client(automation_workspace.config, transport=httpx.MockTransport(handle), sleep=sleeps.append)
+    with pytest.raises(LLMError) as exc:
+        client.complete(request())
+    assert exc.value.category == ('Timeout' if kind == 'timeout' else 'Network')
+    assert exc.value.retries == 0 and len(seen) == 1 and 'FAKE_PRIVATE_DETAIL' not in str(exc.value)
     result = client.complete(request())
     client.close()
-    assert result.retries == 2 and len(seen) == 3 and sleeps == [0.25, 0.5]
+    assert result.retries == 0 and len(seen) == 2 and sleeps == []
 
 
-def test_timeout_exhaustion(automation_workspace):
+def test_timeout_is_not_retried(automation_workspace):
     def handle(req):
         raise httpx.ReadTimeout('FAKE_PRIVATE_DETAIL', request=req)
     client = create_llm_client(automation_workspace.config, transport=httpx.MockTransport(handle), sleep=lambda _: None)
     with pytest.raises(LLMError) as exc:
         client.complete(request())
     client.close()
-    assert exc.value.code == 'TIMEOUT' and exc.value.retries == 2
+    assert exc.value.code == 'TIMEOUT' and exc.value.retries == 0
     assert 'FAKE_PRIVATE_DETAIL' not in str(exc.value)
 
 
