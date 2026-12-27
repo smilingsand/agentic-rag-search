@@ -41,7 +41,7 @@ class DocumentParser(Protocol):
 # Changing extraction output requires a new version, so that re-importing the same
 # file creates a new processing result. Earlier results remain valid as they are.
 LOCAL_PROCESSORS = {'markdown': ('native-markdown', '1'), 'docx-fallback': ('legacy-docx-fallback', '2'),
-                    'html-text': ('native-html-text', '3')}
+                    'html-text': ('native-html-text', '4')}
 
 
 class LocalTextParser:

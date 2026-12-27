@@ -55,6 +55,18 @@ def test_title_of_a_page_saved_without_head_is_kept_as_one_plain_line():
     assert html('<template><title>Hidden</title></template><p>a</p><title>Late</title>') == 'a\n'
 
 
+@pytest.mark.parametrize('page,expected', [
+    ('<html><body><nav><a><svg><title>Menu icon</title></svg></a></nav><h1>Fees</h1><p>x</p>', '# Fees\nx\n'),
+    ('<h1>Support <svg><title>Logo</title></svg></h1><p>x</p>', '# Support\nx\n'),
+    ('<table><tr><td>First cell<svg><title>Edit</title></svg></td></tr></table>', 'First cell\n'),
+    ('<svg><g><svg/><title>Logo</title></g></svg><title>Page</title><p>x</p>', 'Page\nx\n'),
+    # Not an icon, but text of a still open heading or cell already came first.
+    ('<h1>Support <title>Late</title></h1><p>x</p>', '# Support\nx\n'),
+    ('<table><tr><td>First cell<title>Late</title></td></tr></table>', 'First cell\n')])
+def test_icon_labels_and_late_titles_are_not_the_page_title(page, expected):
+    assert html(page) == expected
+
+
 def test_html_with_only_a_title_still_counts_as_empty():
     assert html('<title>App</title><div id="root"></div><script>render()</script>').strip() == ''
 
@@ -134,7 +146,7 @@ def test_docx_content_controls_tables_and_generated_toc():
 
 def test_new_extraction_has_its_own_processing_identity():
     assert LOCAL_PROCESSORS == {'markdown': ('native-markdown', '1'), 'docx-fallback': ('legacy-docx-fallback', '2'),
-                                'html-text': ('native-html-text', '3')}
+                                'html-text': ('native-html-text', '4')}
     source = b'<h1>A</h1>'
     result = LocalTextParser('html-text').parse(SourceSnapshot(source, digest(source), 'html'))
-    assert (result.markdown, result.processor, result.processor_version) == (b'# A\n', 'native-html-text', '3')
+    assert (result.markdown, result.processor, result.processor_version) == (b'# A\n', 'native-html-text', '4')

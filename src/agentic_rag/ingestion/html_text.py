@@ -50,8 +50,10 @@ class _HTMLText(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.hidden = []
         self.head = False          # an explicit <head> hides its title, as it always has
-        self.title = None          # title of a page saved without <head>; later ones belong to icons
+        self.title = None          # title of a page saved without <head>
         self.in_title = False
+        self.svg = 0               # open <svg> elements; a <title> in one is an icon label
+        self.seen_text = False     # any visible text so far, even in an open heading or cell
         self.parts = []            # finished document text
         self.rows = []             # one list of cells for each open table row
         self.tables = []           # number of open rows outside each open table
@@ -93,13 +95,15 @@ class _HTMLText(HTMLParser):
     def handle_starttag(self, tag, attrs):
         if tag in _HIDDEN:
             if (tag == 'title' and not self.head and not self.hidden and self.title is None
-                    and not ''.join(self.parts).strip()):
+                    and not self.svg and not self.seen_text):
                 self.title, self.in_title = [], True
             self.hidden.append(tag)
         elif self.hidden:
             return
         elif tag == 'head':
             self.head = True
+        elif tag == 'svg':
+            self.svg += 1
         elif tag in _HEADINGS:
             self._close_heading()
             self.heading = (_HEADINGS[tag], [])
@@ -124,6 +128,8 @@ class _HTMLText(HTMLParser):
             if tag == self.hidden[-1]:
                 self.hidden.pop()
                 self.in_title = False
+        elif tag == 'svg':
+            self.svg = max(0, self.svg-1)
         elif tag in _HEADINGS:
             self._close_heading()
         elif tag == 'tr':
@@ -142,6 +148,7 @@ class _HTMLText(HTMLParser):
             self.title.append(data.replace('\0', ''))
         elif not self.hidden:
             data = data.replace('\0', '')
+            self.seen_text = self.seen_text or bool(data.strip())
             # Source line wrapping inside a cell is not a visible line break.
             self._target.append(' '.join(data.splitlines()) if isinstance(self._target, _Cell) else data)
 
